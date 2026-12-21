@@ -1962,9 +1962,9 @@
     const tiktokEmbedEl = document.getElementById('tiktok-embed');
     const instagramEmbedEl = document.getElementById('instagram-embed');
     const nowPlayingThumb = document.getElementById('now-playing-thumb');
-    // Abgelaufenes Vorschaubild (z. B. TikTok-CDN-Link) ausblenden statt
-    // ein kaputtes Bild zu zeigen.
-    nowPlayingThumb?.addEventListener('error', () => nowPlayingThumb.classList.add('hidden'));
+    // Item, dessen Vorschaubild gerade in nowPlayingThumb steht (siehe
+    // updateNowPlaying/loadItemThumbnail).
+    let nowPlayingThumbItem = null;
     const nowPlayingTitle = document.getElementById('now-playing-title');
     const nowPlayingArtist = document.getElementById('now-playing-artist');
     const playPauseBtn = document.getElementById('play-pause-btn');
@@ -2243,6 +2243,73 @@
         ...(accessToken ? { 'X-Stream-Access': accessToken } : {}),
         ...adminHeaders(),
       };
+    }
+
+    // ---------- Abgelaufene Vorschaubilder erneuern ----------
+    //
+    // TikToks Vorschaubilder sind signierte CDN-Links mit Ablaufzeitpunkt
+    // (?x-expires=<Unix-Sekunden>), danach antwortet das CDN mit 403. Statt
+    // den beim Hinzufügen gespeicherten Link blind zu laden, wird er vorher
+    // auf Ablauf geprüft und bei Ablauf oder Ladefehler einmal pro Item über
+    // POST /api/items/:iid/refresh-thumbnail neu aufgelöst (siehe server.js).
+    const thumbnailRefreshes = new Map();
+
+    function thumbnailExpired(url) {
+      try {
+        const expires = Number(new URL(url).searchParams.get('x-expires'));
+        return Number.isFinite(expires) && expires > 0 && expires * 1000 <= Date.now();
+      } catch {
+        return false;
+      }
+    }
+
+    // Liefert den neuen Link oder null (kein Refresh möglich/fehlgeschlagen).
+    // Mehrfachaufrufe für dasselbe Item (Playlist-Leiste + "Läuft gerade")
+    // teilen sich eine Anfrage.
+    function refreshThumbnail(item) {
+      if (!item || item.provider !== 'tiktok' || !item.id) return Promise.resolve(null);
+      if (!thumbnailRefreshes.has(item.id)) {
+        const stale = item.thumbnail_url;
+        thumbnailRefreshes.set(
+          item.id,
+          apiFetch(`api/items/${item.id}/refresh-thumbnail`, {
+            method: 'POST',
+            headers: accessHeaders(),
+          })
+            .then((result) => {
+              const url = result && result.thumbnail_url;
+              if (!url || url === stale) return null;
+              item.thumbnail_url = url;
+              return url;
+            })
+            .catch(() => null)
+        );
+      }
+      return thumbnailRefreshes.get(item.id);
+    }
+
+    // Setzt das Vorschaubild eines Items auf ein <img>. Ist der Link schon
+    // abgelaufen oder schlägt das Laden fehl, wird einmal ein frischer Link
+    // geholt; klappt auch das nicht, wird onFail() aufgerufen (Platzhalter).
+    // isCurrent() verhindert, dass ein spät eintreffender Refresh ein inzwischen
+    // für ein anderes Item genutztes <img> überschreibt.
+    function loadItemThumbnail(img, item, onFail, isCurrent = () => true) {
+      let retried = false;
+      const retry = () => {
+        if (retried) {
+          if (isCurrent()) onFail();
+          return;
+        }
+        retried = true;
+        refreshThumbnail(item).then((url) => {
+          if (!isCurrent()) return;
+          if (url) img.src = url;
+          else onFail();
+        });
+      };
+      img.onerror = retry;
+      if (thumbnailExpired(item.thumbnail_url)) retry();
+      else img.src = item.thumbnail_url;
     }
 
     const notesController = createNotesController(streamId, accessHeaders, () => ({
@@ -2585,9 +2652,17 @@
 
       nowPlayingTitle.textContent = item ? item.title : 'Noch keine Playlist-Elemente';
       nowPlayingArtist.textContent = item ? item.artist_or_channel || '' : '';
+      nowPlayingThumbItem = item;
       if (item && item.thumbnail_url) {
-        nowPlayingThumb.src = item.thumbnail_url;
         nowPlayingThumb.classList.remove('hidden');
+        // Abgelaufenes Vorschaubild (z. B. TikTok-CDN-Link) erst erneuern,
+        // und nur wenn das scheitert ausblenden statt ein kaputtes Bild zu zeigen.
+        loadItemThumbnail(
+          nowPlayingThumb,
+          item,
+          () => nowPlayingThumb.classList.add('hidden'),
+          () => nowPlayingThumbItem === item
+        );
       } else {
         nowPlayingThumb.classList.add('hidden');
       }
@@ -3588,19 +3663,15 @@
         if (thumbIconEl) thumbIconEl.textContent = playlistItemIcon(item.provider);
         if (thumbEl) {
           // Vorschaubilder können ablaufen (TikToks CDN-Links sind signiert
-          // und nur einige Tage gültig) – dann statt eines kaputten Bilds das
-          // Anbieter-Icon als Platzhalter zeigen.
-          thumbEl.addEventListener(
-            'error',
-            () => {
-              const ph = document.createElement('span');
-              ph.className = 'playlist-item-thumb playlist-item-thumb-placeholder playlist-item-thumb-icon';
-              ph.textContent = playlistItemIcon(item.provider);
-              thumbEl.replaceWith(ph);
-            },
-            { once: true }
-          );
-          thumbEl.src = item.thumbnail_url;
+          // und nur einige Tage gültig) – dann wird einmal ein frischer Link
+          // geholt (loadItemThumbnail) und erst wenn auch das scheitert statt
+          // eines kaputten Bilds das Anbieter-Icon als Platzhalter gezeigt.
+          loadItemThumbnail(thumbEl, item, () => {
+            const ph = document.createElement('span');
+            ph.className = 'playlist-item-thumb playlist-item-thumb-placeholder playlist-item-thumb-icon';
+            ph.textContent = playlistItemIcon(item.provider);
+            thumbEl.replaceWith(ph);
+          });
         }
         // Anbieter-Icon: verlinkt auf das Original, sofern eine Quell-URL
         // bekannt ist (per DOM-Property statt HTML-String gesetzt, da

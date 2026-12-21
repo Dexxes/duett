@@ -1508,6 +1508,56 @@ app.post('/api/items/:iid/refresh', writeLimiter, async (req, res) => {
   }
 });
 
+// Frisches Vorschaubild für ein TikTok-Item nachladen: TikToks oEmbed liefert
+// signierte CDN-Links (p16-…tiktokcdn….com/…?x-expires=…), die nach einiger
+// Zeit ablaufen und danach mit 403 antworten. Der beim Hinzufügen gespeicherte
+// thumbnail_url ist bei älteren Playlist-Items deshalb irgendwann tot. Der
+// Client ruft diesen Endpoint auf, wenn das Bild nicht lädt oder sein
+// x-expires schon vorbei ist (siehe refreshThumbnail in app.js); hier wird
+// das Video erneut per oEmbed aufgelöst und der neue Link gespeichert.
+// Liefert TikTok keinen Link (z. B. Video gelöscht oder oEmbed-Antwort ohne
+// thumbnail_url, was je nach Region/IP vorkommt), bleibt der gespeicherte
+// Wert unverändert und der Client zeigt den Platzhalter. Der Client fragt pro
+// Item und Seitenaufruf höchstens einmal nach.
+// Andere Anbieter brauchen das nicht: Spotify- (i.scdn.co) und YouTube-
+// Vorschaubilder (img.youtube.com) sind unsigniert und dauerhaft gültig,
+// Instagram liefert tokenlos gar kein Vorschaubild (siehe instagramResolver.js).
+app.post('/api/items/:iid/refresh-thumbnail', writeLimiter, async (req, res) => {
+  const item = db
+    .prepare('SELECT id, stream_id, provider, provider_uri, source_url FROM playlist_items WHERE id = ?')
+    .get(req.params.iid);
+  if (!item) {
+    return res.status(404).json({ error: 'Element nicht gefunden' });
+  }
+  const stream = db
+    .prepare('SELECT id, admin_token, password_hash FROM streams WHERE id = ?')
+    .get(item.stream_id);
+  if (!stream) {
+    return res.status(404).json({ error: 'Session nicht gefunden' });
+  }
+  if (!checkStreamAccess(req, res, stream)) return;
+
+  if (item.provider !== 'tiktok' || !/^\d+$/.test(item.provider_uri || '')) {
+    return res.status(400).json({ error: 'Für dieses Element gibt es kein erneuerbares Vorschaubild' });
+  }
+
+  // source_url ist die kanonische Video-URL (siehe resolveTikTok). Fehlt sie
+  // bei sehr alten Items, reicht oEmbed auch die Form ohne @user-Segment
+  // (verifiziert per Live-Abruf).
+  const videoUrl = item.source_url || `https://www.tiktok.com/video/${item.provider_uri}`;
+  let thumbnailUrl;
+  try {
+    const [resolved] = await resolveTikTok(videoUrl);
+    thumbnailUrl = resolved.thumbnail_url && isValidUrl(resolved.thumbnail_url) ? resolved.thumbnail_url : null;
+  } catch (err) {
+    return res.status(502).json({ error: err.message || 'Vorschaubild konnte nicht neu geladen werden' });
+  }
+  if (thumbnailUrl) {
+    db.prepare('UPDATE playlist_items SET thumbnail_url = ? WHERE id = ?').run(thumbnailUrl, item.id);
+  }
+  res.json({ thumbnail_url: thumbnailUrl });
+});
+
 // Alle Kommentare eines Streams
 app.get('/api/streams/:id/comments', (req, res) => {
   const stream = getAuthorizedStream(req, res);
