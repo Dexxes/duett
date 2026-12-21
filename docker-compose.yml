@@ -1,0 +1,23 @@
+services:
+  duett:
+    build: .
+    image: duett
+    container_name: duett
+    ports:
+      - "${DUETT_PORT:-3003}:3003"
+    environment:
+      # Unterpfad hinter dem Reverse-Proxy (leer lassen für Domain-Wurzel)
+      BASE_PATH: ${BASE_PATH:-/duett}
+      # Optional: Passwort für /overview (leer = Übersicht deaktiviert)
+      OVERVIEW_PASSWORD: ${OVERVIEW_PASSWORD:-}
+      # Optional: eigenes Secret (sonst wird eines im Volume erzeugt)
+      APP_SECRET: ${APP_SECRET:-}
+    volumes:
+      - duett_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  duett_data:
+    # Fester Name, damit das bestehende Volume aus `docker run -v duett_data:...`
+    # weiterverwendet wird (sonst würde Compose "<projekt>_duett_data" anlegen)
+    name: duett_data

@@ -31,21 +31,30 @@ docker run -d \
 Das Volume `duett_data` sorgt dafür, dass die SQLite-Datenbank
 (`/app/data/app.db`) Container-Neustarts übersteht.
 
-### docker-compose (optional)
+### docker-compose
 
-```yaml
-services:
-  duett:
-    build: .
-    ports:
-      - "3003:3003"
-    volumes:
-      - duett_data:/app/data
-    restart: unless-stopped
+Im Repo liegt eine fertige `docker-compose.yml` (entspricht `start.sh`,
+inkl. `BASE_PATH=/duett`):
 
-volumes:
-  duett_data:
+```bash
+docker compose up -d --build   # bauen + starten
+docker compose logs -f         # Logs ansehen
+docker compose down            # stoppen + Container entfernen
 ```
+
+Einstellungen lassen sich per Umgebungsvariable oder `.env`-Datei neben der
+Compose-Datei überschreiben, z. B.:
+
+```env
+DUETT_PORT=3003
+BASE_PATH=/duett        # leer lassen für Betrieb auf der Domain-Wurzel
+OVERVIEW_PASSWORD=geheim
+```
+
+Das Volume heißt fest `duett_data`, ein mit `docker run` angelegtes
+bestehendes Volume wird also weiterverwendet. Vor dem ersten
+`docker compose up` einen per `start.sh` gestarteten Container mit
+`stop.sh` entfernen, da beide den Namen `duett` nutzen.
 
 ## Nutzung
 
