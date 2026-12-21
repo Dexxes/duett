@@ -13,11 +13,14 @@ services:
       # Optional: eigenes Secret (sonst wird eines im Volume erzeugt)
       APP_SECRET: ${APP_SECRET:-}
     volumes:
-      - duett_data:/app/data
+      # DUETT_DATA in .env setzen, um einen Ordner statt des Volumes zu nutzen,
+      # z. B. DUETT_DATA=./volume
+      - ${DUETT_DATA:-duett_data}:/app/data
     restart: unless-stopped
 
 volumes:
   duett_data:
+    # Wird nur genutzt, wenn DUETT_DATA nicht gesetzt ist.
     # Fester Name, damit das bestehende Volume aus `docker run -v duett_data:...`
     # weiterverwendet wird (sonst würde Compose "<projekt>_duett_data" anlegen)
     name: duett_data

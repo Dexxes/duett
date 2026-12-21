@@ -49,6 +49,7 @@ Compose-Datei überschreiben, z. B.:
 DUETT_PORT=3003
 BASE_PATH=/duett        # leer lassen für Betrieb auf der Domain-Wurzel
 OVERVIEW_PASSWORD=geheim
+DUETT_DATA=./volume     # Ordner statt Volume `duett_data` für die Datenbank
 ```
 
 Das Volume heißt fest `duett_data`, ein mit `docker run` angelegtes
