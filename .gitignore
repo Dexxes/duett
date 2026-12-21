@@ -2,3 +2,4 @@ node_modules
 NEXTCLOUD_PLAN.md
 data
 .vscode
+.env
