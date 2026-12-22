@@ -3443,3 +3443,31 @@ button[data-testid="play-pause-button"] {
   z-index: 5;
   background: rgba(40, 14, 18, 0.92);
 }
+
+/* ---------- Anbieter-Icons (SVG, siehe playlistItemIconSvg) ---------- */
+
+.comment-group-icon,
+.playlist-item-provider {
+  display: inline-flex;
+  align-items: center;
+}
+
+.comment-group-icon .provider-icon,
+.playlist-item-provider .provider-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.playlist-item-thumb-icon .provider-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+}
+
+/* Item-Link im Kommentartext: Icon in Textgröße vor dem Titel. */
+a.playlist-item-link .provider-icon {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.3em;
+  vertical-align: -0.125em;
+}

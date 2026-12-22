@@ -958,6 +958,30 @@
     return '▶️';
   }
 
+  // SVG-Variante von playlistItemIcon für Stellen, die Markup anzeigen
+  // (Gruppenköpfe, Playlist-Zeilen, Item-Links im Kommentartext). Reine
+  // Textstellen (Autocomplete, Titel-Strings) behalten das Emoji. Bewusst
+  // neutrale Symbole statt Anbieter-Logos; konstantes Markup, daher sicher
+  // per innerHTML einsetzbar.
+  const PROVIDER_ICON_PATHS = {
+    // Fernseher
+    ard: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 2 4 4 4-4"/>',
+    // Musiknote
+    spotify: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+    // Video-Player
+    youtube: '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path class="f" d="m10 9 5 3-5 3z"/>',
+    // Hochkant-Video
+    tiktok: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path class="f" d="m10.5 9.5 4 2.5-4 2.5z"/>',
+    // Kamera
+    instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5v.01"/>',
+  };
+  const UNKNOWN_ICON_PATH = '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.3"/><path d="M12 17v.01"/>';
+
+  function playlistItemIconSvg(provider) {
+    const paths = PROVIDER_ICON_PATHS[provider] || UNKNOWN_ICON_PATH;
+    return `<svg class="icon provider-icon" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+  }
+
   // Erkennt sowohl eine Video-ID (v=, youtu.be/, /shorts/, /embed/) als auch
   // eine list=-Playlist-ID im selben Link und liefert beide, falls vorhanden
   // (typisch z. B. bei .../watch?v=X&list=RD… für die Autoplay-"Mix"-
@@ -1321,8 +1345,8 @@
     return safeHtml.replace(mentionRegex, (match, prefix, titleMatch) => {
       const item = titleToItem.get(titleMatch);
       if (!item) return match;
-      const icon = playlistItemIcon(item.provider);
-      return `${prefix}<a href="#" class="playlist-item-link" data-item-id="${item.id}">${icon} ${titleMatch}</a>`;
+      const icon = playlistItemIconSvg(item.provider);
+      return `${prefix}<a href="#" class="playlist-item-link" data-item-id="${item.id}">${icon}${titleMatch}</a>`;
     });
   }
 
@@ -1403,9 +1427,8 @@
       const link = detectMediaLink(href);
       const item = link ? findPlaylistItemForLink(link, playlistArr) : null;
       if (item) {
-        const icon = playlistItemIcon(item.provider);
-        const label = escapeHtml(`${icon} ${item.title}`);
-        return `<a href="#" class="playlist-item-link" data-item-id="${item.id}">${label}</a>${trailing}`;
+        const icon = playlistItemIconSvg(item.provider);
+        return `<a href="#" class="playlist-item-link" data-item-id="${item.id}">${icon}${escapeHtml(item.title)}</a>${trailing}`;
       }
       return `<a href="${href}" target="_blank" rel="noopener noreferrer nofollow ugc">${core}</a>${trailing}`;
     });
@@ -3837,7 +3860,7 @@
         // YouTube-Items vom Client und darf kein Markup einschleusen können.
         const thumbEl = row.querySelector('img.playlist-item-thumb');
         const thumbIconEl = row.querySelector('span.playlist-item-thumb-icon');
-        if (thumbIconEl) thumbIconEl.textContent = playlistItemIcon(item.provider);
+        if (thumbIconEl) thumbIconEl.innerHTML = playlistItemIconSvg(item.provider);
         if (thumbEl) {
           // Vorschaubilder können ablaufen (TikToks CDN-Links sind signiert
           // und nur einige Tage gültig) – dann wird einmal ein frischer Link
@@ -3846,7 +3869,7 @@
           loadItemThumbnail(thumbEl, item, () => {
             const ph = document.createElement('span');
             ph.className = 'playlist-item-thumb playlist-item-thumb-placeholder playlist-item-thumb-icon';
-            ph.textContent = playlistItemIcon(item.provider);
+            ph.innerHTML = playlistItemIconSvg(item.provider);
             thumbEl.replaceWith(ph);
           });
         }
@@ -3863,10 +3886,10 @@
           a.rel = 'noopener noreferrer';
           a.title = openLink.label;
           a.setAttribute('aria-label', openLink.label);
-          a.textContent = playlistItemIcon(item.provider);
+          a.innerHTML = playlistItemIconSvg(item.provider);
           providerSlot.replaceWith(a);
         } else {
-          providerSlot.textContent = playlistItemIcon(item.provider);
+          providerSlot.innerHTML = playlistItemIconSvg(item.provider);
         }
         row.querySelector('.playlist-item-title').textContent = item.title;
         row.querySelector('.playlist-item-artist').textContent = item.artist_or_channel || '';
@@ -4923,7 +4946,7 @@
           header.className = 'comment-group-header';
           header.disabled = !item;
           header.innerHTML = `<span class="comment-group-icon"></span><span class="comment-group-title"></span>`;
-          header.querySelector('.comment-group-icon').textContent = item ? playlistItemIcon(item.provider) : '❔';
+          header.querySelector('.comment-group-icon').innerHTML = playlistItemIconSvg(item ? item.provider : null);
           header.querySelector('.comment-group-title').textContent = item ? item.title : '(gelöschtes Element)';
           if (item) {
             header.addEventListener('click', () => {
