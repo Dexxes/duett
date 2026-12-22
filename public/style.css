@@ -118,9 +118,22 @@ textarea {
   font-family: inherit;
 }
 
-input:focus, textarea:focus {
+input:focus, textarea:focus, select:focus {
   outline: none;
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.28);
+}
+
+/* Sichtbarer Tastatur-Fokus für alle Bedienelemente (Maus-Klicks lösen
+   :focus-visible bei Buttons nicht aus, das bleibt also ruhig). */
+:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
 }
 
 button {
@@ -160,7 +173,7 @@ button.danger:hover {
   border: none;
   padding: 2px 4px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 13px;
   text-decoration: underline;
 }
 
@@ -227,17 +240,125 @@ form { margin-top: 8px; }
   margin-top: 4px;
 }
 
-.admin-banner {
-  background: rgba(91, 141, 239, 0.12);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  font-size: 13px;
+/* ---------- Kopfbereich: Namens-Chip + Session-Einstellungen ---------- */
+/* Admin-Optionen (Passwort, Session löschen) liegen in einem Dropdown im
+   Kopf statt als Banner/Karte über dem Player, damit der Player auch im
+   Admin-Modus ganz oben steht. */
+
+.header-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.name-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.name-chip:hover {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.name-chip strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.name-chip-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Noch kein Name gewählt: gestrichelter, leerer Kreis statt Farbe. */
+.name-chip-dot.is-empty {
+  border: 1px dashed var(--text-muted);
+}
+
+.admin-menu {
+  position: relative;
+}
+
+.admin-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.admin-menu-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.admin-menu-toggle:hover,
+.admin-menu[open] .admin-menu-toggle {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.admin-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 50;
+  width: min(360px, calc(100vw - 32px));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  padding: 16px;
+}
+
+.admin-menu-note {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.admin-menu-section {
+  border-top: 1px solid var(--border);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+
+.admin-menu-section h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.admin-menu-section .field-hint {
+  margin-top: 0;
 }
 
 /* ---------- ARD-Link auflösen ---------- */
@@ -902,21 +1023,6 @@ video {
   flex-shrink: 0;
 }
 
-.name-indicator {
-  font-size: 13px;
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-  padding-top: 6px;
-}
-
-.name-indicator strong {
-  color: var(--text);
-}
-
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1041,6 +1147,64 @@ video {
 
 #comment-here-btn {
   width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+#next-comment-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Gefüllte Teile der Linien-Icons (Play, Skip …). */
+.icon .f {
+  fill: currentColor;
+  stroke: none;
+}
+
+.seek-btn .icon,
+#comment-here-btn .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.icobtn > .icon {
+  display: block;
+  margin: 0 auto;
+}
+
+/* ---------- Abspielfehler im Player ---------- */
+
+.player-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(224, 85, 95, 0.5);
+  background: rgba(224, 85, 95, 0.1);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.player-error > .icon {
+  color: var(--danger);
+  width: 18px;
+  height: 18px;
+}
+
+.player-error > span {
+  flex: 1 1 200px;
+}
+
+.player-error > button {
+  padding: 6px 12px;
+  font-size: 13px;
 }
 
 .comment-list-header {
@@ -1175,10 +1339,12 @@ video {
 .comment.is-pending .edit-toggle,
 .comment.is-pending .reaction-add-wrap,
 .comment.is-pending .read-toggle,
+.comment.is-pending .comment-menu,
 .reply.is-pending .delete-btn,
 .reply.is-pending .edit-toggle,
 .reply.is-pending .reaction-add-wrap,
-.reply.is-pending .read-toggle {
+.reply.is-pending .read-toggle,
+.reply.is-pending .comment-menu {
   pointer-events: none;
 }
 
@@ -1461,13 +1627,118 @@ video {
 
 /* ---------- Kommentar als gelesen markieren (rein lokal) ---------- */
 
-.read-toggle {
+/* Ungelesen-Punkt im Kartenkopf (Klick = als gelesen markieren). */
+.unread-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.22);
+  flex-shrink: 0;
+}
+
+.unread-dot:hover {
+  background: var(--accent-hover);
+}
+
+.unread-dot[hidden] {
+  display: none;
+}
+
+/* ---------- ⋯-Menü an Kommentaren ---------- */
+
+.comment-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.comment-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: -4px -6px -4px 0;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 6px;
+}
+
+.comment-menu-toggle .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.5;
+}
+
+.comment-menu-toggle:hover,
+.comment-menu.open .comment-menu-toggle {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.comment-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.comment-menu-list[hidden] {
+  display: none;
+}
+
+.comment-menu-item {
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 400;
   white-space: nowrap;
+}
+
+.comment-menu-item:hover {
+  background: var(--surface-alt);
+}
+
+.comment-menu-item.danger {
+  border: none;
+  color: var(--danger);
+}
+
+/* "Antworten" und Reactions teilen sich eine Zeile unter dem Text. */
+.comment > .reactions-row {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.comment > .reply-toggle {
+  vertical-align: middle;
+  margin: 8px 8px 0 -4px;
+  font-size: 13px;
+  text-decoration: none;
+  color: var(--text-muted);
+}
+
+.comment > .reply-toggle:hover {
+  color: var(--text);
+  text-decoration: underline;
 }
 
 .comment.is-read,
 .reply.is-read {
-  opacity: 0.55;
+  opacity: 0.72;
 }
 
 .comment.is-read:hover,
@@ -2976,4 +3247,199 @@ button[data-testid="play-pause-button"] {
 
 .comment-bubble .comment-bubble-reply-btn {
   color: rgba(255, 255, 255, 0.8);
+}
+
+/* ========================================================= */
+/* Gestapeltes Layout (< 900px): Tabs + fixierter Player      */
+/* ========================================================= */
+/* .theater-player wird per display: contents aufgelöst, damit Player,
+   Kommentar-Button, Tabs und die drei Bereiche (Kommentare aus
+   .theater-side, Playlist, Notizen) Geschwister im Flex-Container sind
+   und per order direkt unter dem Player angeordnet werden können. Welcher
+   Bereich sichtbar ist, steuert data-mobile-tab am Container (siehe
+   selectMobileTab in app.js). */
+
+.mobile-tabs {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .theater-container {
+    gap: 0;
+  }
+
+  .theater-player {
+    display: contents;
+  }
+
+  .player-wrap { order: 1; }
+  .comment-compose-card { order: 2; }
+  .mobile-tabs { order: 3; }
+  .theater-side,
+  .playlist-card,
+  .notes-card { order: 4; }
+
+  .theater-container[data-mobile-tab="comments"] .playlist-card,
+  .theater-container[data-mobile-tab="comments"] .notes-card,
+  .theater-container[data-mobile-tab="playlist"] .theater-side,
+  .theater-container[data-mobile-tab="playlist"] .notes-card,
+  .theater-container[data-mobile-tab="notes"] .theater-side,
+  .theater-container[data-mobile-tab="notes"] .playlist-card {
+    display: none;
+  }
+
+  .mobile-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .mobile-tab {
+    flex: 1 1 0;
+    padding: 10px 8px;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 7px;
+  }
+
+  .mobile-tab:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+  }
+
+  .mobile-tab[aria-selected="true"] {
+    background: var(--surface-alt);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  .comment-compose-card {
+    margin-bottom: 12px;
+  }
+
+  .comment-section-card .comment-list-header h2,
+  .playlist-card > .playlist-header > h2,
+  .notes-card > h2 {
+    /* Tab-Beschriftung nennt den Bereich schon. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Fixierter Player beim Scrollen durch Kommentare – nur bei genug
+   Bildschirmhöhe (nicht im Querformat auf dem Handy) und nicht, solange
+   irgendwo unterhalb des Players getippt wird, sonst bliebe mit offener
+   Tastatur kaum Platz für das Eingabefeld. */
+@media (max-width: 899px) and (min-height: 640px) {
+  .player-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin: 0 -20px 12px;
+    padding: 8px 20px 0;
+    background: var(--bg);
+  }
+
+  .player-wrap > .mix-player-card {
+    margin-bottom: 0;
+  }
+
+  .theater-container:has(.comment-compose-card :focus, .theater-side :focus, .playlist-card :focus, .notes-card :focus) .player-wrap,
+  .theater-container:has(#comment-form:not(.hidden)) .player-wrap {
+    position: static;
+  }
+
+  /* Die Seite scrollt jetzt selbst unter dem Player – keine zweite
+     Scroll-Box für die Kommentare, und der Listenkopf darf nicht unter
+     den fixierten Player rutschen. */
+  .comment-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .comment-list-header {
+    position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  .name-chip-label {
+    display: none;
+  }
+
+  .site-header {
+    margin-bottom: 16px;
+  }
+}
+
+/* Antworten ohne Reactions: auf Hover-Geräten keine eigene Leerzeile für den
+   (erst beim Hovern sichtbaren) "+"-Button – er erscheint stattdessen
+   unten rechts in der Karte. */
+@media (hover: hover) and (pointer: fine) {
+  .reply {
+    position: relative;
+  }
+
+  .reply > .reactions-row:not(:has(.reaction-pill)) {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    margin: 0;
+  }
+}
+
+/* Mobil gibt es den 💬-Button in der Steuerleiste – die Karte mit dem
+   großen Kommentar-Button erscheint dort nur, wenn das Formular offen ist
+   oder ein Fehler angezeigt wird. */
+@media (max-width: 600px) {
+  #comment-here-btn {
+    display: none;
+  }
+
+  .comment-compose-card:has(#comment-form.hidden):has(#comment-error.hidden) {
+    display: none;
+  }
+}
+
+/* Weniger Bewegung, wenn im System so eingestellt. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Im Vollbild schwebt ein Abspielfehler mittig über dem Bild, statt die
+   Kopfzeile (Speed-Auswahl) zu überdecken. */
+.player-wrap:fullscreen .player-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100% - 32px));
+  z-index: 5;
+  background: rgba(40, 14, 18, 0.92);
+}
+
+.player-wrap:-webkit-full-screen .player-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100% - 32px));
+  z-index: 5;
+  background: rgba(40, 14, 18, 0.92);
 }

@@ -425,39 +425,132 @@
     }
   }
 
-  function buildReadToggleButton(comment, el, authorName, onToggle) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'link-btn read-toggle';
-
+  // Gelesen-Status eines Kommentars: ein Punkt im Kopf zeigt "ungelesen"
+  // an (Klick markiert als gelesen), im ⋯-Menü lässt sich der Status in
+  // beide Richtungen umschalten. Eigene Kommentare gelten automatisch als
+  // gelesen und bekommen keinen Menüeintrag (menuItem ist dann null).
+  function buildReadControls(comment, el, authorName, onToggle) {
     const isOwn = isOwnComment(comment, authorName);
+
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'unread-dot read-toggle';
+    dot.title = 'Ungelesen – klicken, um als gelesen zu markieren';
+    dot.setAttribute('aria-label', 'Als gelesen markieren');
+
+    const menuItem = isOwn ? null : document.createElement('button');
+    if (menuItem) {
+      menuItem.type = 'button';
+      menuItem.className = 'comment-menu-item read-toggle';
+      menuItem.setAttribute('role', 'menuitem');
+    }
 
     function refresh() {
       const read = isCommentRead(comment, authorName);
-      btn.textContent = read ? '✓ gelesen' : 'als gelesen markieren';
       el.classList.toggle('is-read', read);
+      dot.hidden = read || isOwn;
+      if (menuItem) menuItem.textContent = read ? 'Als ungelesen markieren' : 'Als gelesen markieren';
     }
 
-    if (isOwn) {
-      btn.disabled = true;
-      btn.title = 'Eigene Kommentare gelten automatisch als gelesen';
-    } else {
-      btn.addEventListener('click', async () => {
-        btn.disabled = true;
-        try {
-          await setCommentRead(comment, !isCommentRead(comment, authorName), authorName);
-        } catch (err) {
-          console.error('Gelesen-Status konnte nicht gespeichert werden:', err);
-          alert('Gelesen-Status konnte nicht gespeichert werden: ' + err.message);
-        }
-        btn.disabled = false;
-        refresh();
-        onToggle?.();
-      });
+    async function toggle() {
+      dot.disabled = true;
+      if (menuItem) menuItem.disabled = true;
+      try {
+        await setCommentRead(comment, !isCommentRead(comment, authorName), authorName);
+      } catch (err) {
+        console.error('Gelesen-Status konnte nicht gespeichert werden:', err);
+        alert('Gelesen-Status konnte nicht gespeichert werden: ' + err.message);
+      }
+      dot.disabled = false;
+      if (menuItem) menuItem.disabled = false;
+      refresh();
+      onToggle?.();
+    }
+
+    if (!isOwn) {
+      dot.addEventListener('click', toggle);
+      menuItem.addEventListener('click', toggle);
     }
 
     refresh();
-    return btn;
+    return { dot, menuItem };
+  }
+
+  // ⋯-Menü für Kommentare/Antworten: sammelt die selteneren Aktionen
+  // (bearbeiten, löschen, Gelesen-Status), damit der Kopf einer Karte nur
+  // noch Zeitpunkt, Name und Uhrzeit zeigt. items: bereits verdrahtete
+  // Buttons, die ins Menü verschoben werden.
+  function buildCommentMenu(items) {
+    const wrap = document.createElement('div');
+    wrap.className = 'comment-menu';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'comment-menu-toggle';
+    toggle.setAttribute('aria-label', 'Weitere Aktionen');
+    toggle.setAttribute('aria-haspopup', 'menu');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.innerHTML =
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>';
+    const list = document.createElement('div');
+    list.className = 'comment-menu-list';
+    list.setAttribute('role', 'menu');
+    list.hidden = true;
+    items.forEach((btn) => {
+      btn.classList.remove('link-btn');
+      btn.classList.add('comment-menu-item');
+      btn.setAttribute('role', 'menuitem');
+      btn.addEventListener('click', () => closeCommentMenu(wrap));
+      list.appendChild(btn);
+    });
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = list.hidden;
+      closeAllCommentMenus();
+      if (willOpen) {
+        list.hidden = false;
+        toggle.setAttribute('aria-expanded', 'true');
+        wrap.classList.add('open');
+        list.querySelector('button')?.focus();
+      }
+    });
+    wrap.append(toggle, list);
+    return wrap;
+  }
+
+  function closeCommentMenu(wrap) {
+    const list = wrap.querySelector('.comment-menu-list');
+    if (list) list.hidden = true;
+    wrap.querySelector('.comment-menu-toggle')?.setAttribute('aria-expanded', 'false');
+    wrap.classList.remove('open');
+  }
+
+  function closeAllCommentMenus() {
+    document.querySelectorAll('.comment-menu.open').forEach(closeCommentMenu);
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('.comment-menu')) closeAllCommentMenus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const open = document.querySelector('.comment-menu.open');
+    if (!open) return;
+    closeCommentMenu(open);
+    open.querySelector('.comment-menu-toggle')?.focus();
+  });
+
+  // Hängt Ungelesen-Punkt und ⋯-Menü an den Kopf einer Kommentar-/
+  // Antwort-Karte an und verschiebt bearbeiten/löschen ins Menü.
+  function attachCommentHeadControls(el, comment, authorName, onToggle) {
+    const head = el.querySelector(':scope > .comment-head');
+    const { dot, menuItem } = buildReadControls(comment, el, authorName, onToggle);
+    const items = [
+      head.querySelector(':scope > .edit-toggle'),
+      menuItem,
+      head.querySelector(':scope > .delete-btn'),
+    ].filter(Boolean);
+    head.appendChild(dot);
+    if (items.length) head.appendChild(buildCommentMenu(items));
   }
 
   // ---------- Gelesen/Ungelesen-Filter (Kommentarliste) ----------
@@ -1953,6 +2046,27 @@
 
     const titleEl = document.getElementById('stream-title');
     const loadErrorEl = document.getElementById('load-error');
+    // Abspielfehler stehen im Player selbst (statt lose über der Seite),
+    // optional mit "Erneut versuchen".
+    const playerErrorEl = document.getElementById('player-error');
+    const playerErrorText = document.getElementById('player-error-text');
+    const playerErrorRetry = document.getElementById('player-error-retry');
+    let playerErrorRetryFn = null;
+    function showPlayerError(text, retryFn) {
+      playerErrorText.textContent = text;
+      playerErrorRetryFn = retryFn || null;
+      playerErrorRetry.classList.toggle('hidden', !retryFn);
+      playerErrorEl.classList.remove('hidden');
+    }
+    function hidePlayerError() {
+      playerErrorEl.classList.add('hidden');
+      playerErrorRetryFn = null;
+    }
+    playerErrorRetry.addEventListener('click', () => {
+      const fn = playerErrorRetryFn;
+      hidePlayerError();
+      fn?.();
+    });
     const premiumBanner = document.getElementById('premium-banner');
     const premiumBannerText = document.getElementById('premium-banner-text');
     const premiumBannerClose = document.getElementById('premium-banner-close');
@@ -2127,8 +2241,18 @@
 
     // ---------- Anzeigename: einmalig per Modal abfragen ----------
 
+    const nameChipDot = document.getElementById('name-chip-dot');
+
     function updateNameDisplay() {
-      currentNameDisplay.textContent = authorName || '–';
+      currentNameDisplay.textContent = authorName || 'Namen wählen';
+      if (nameChipDot) {
+        nameChipDot.style.background = authorName
+          ? authorColorChoice || authorColor(authorName)
+          : 'transparent';
+        nameChipDot.classList.toggle('is-empty', !authorName);
+      }
+      // Ohne Namen nur "Namen wählen" statt "Du kommentierst als Namen wählen".
+      document.querySelector('.name-chip-label')?.classList.toggle('hidden', !authorName);
     }
     updateNameDisplay();
 
@@ -2230,7 +2354,46 @@
     if (adminToken) {
       adminBanner.classList.remove('hidden');
       adminPasswordCard?.classList.remove('hidden');
+      // Einstellungs-Menü im Kopfbereich (<details>): schließt bei Klick
+      // daneben oder Escape, wie ein normales Dropdown.
+      document.addEventListener('click', (e) => {
+        if (adminBanner.open && !adminBanner.contains(e.target)) adminBanner.open = false;
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && adminBanner.open) {
+          adminBanner.open = false;
+          adminBanner.querySelector('summary')?.focus();
+        }
+      });
     }
+
+    // ---------- Mobile Tabs: Kommentare / Playlist / Notizen ----------
+    // Unter 900px Breite liegen die drei Bereiche als Tabs direkt unter dem
+    // Player (siehe .mobile-tabs in style.css), statt dass die Kommentare
+    // erst ganz unten nach Playlist und Notizen kommen. Ab 900px sind die
+    // Tabs ausgeblendet und alle Bereiche sichtbar.
+    const theaterContainer = document.querySelector('.theater-container');
+    const mobileTabs = Array.from(document.querySelectorAll('.mobile-tab'));
+    function selectMobileTab(tab) {
+      if (!theaterContainer) return;
+      theaterContainer.dataset.mobileTab = tab;
+      mobileTabs.forEach((btn) => {
+        const active = btn.dataset.tab === tab;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.tabIndex = active ? 0 : -1;
+      });
+    }
+    mobileTabs.forEach((btn, i) => {
+      btn.addEventListener('click', () => selectMobileTab(btn.dataset.tab));
+      btn.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        const next = mobileTabs[(i + (e.key === 'ArrowRight' ? 1 : mobileTabs.length - 1)) % mobileTabs.length];
+        selectMobileTab(next.dataset.tab);
+        next.focus();
+      });
+    });
+    selectMobileTab('comments');
 
     function adminHeaders() {
       return adminToken ? { 'X-Admin-Token': adminToken } : {};
@@ -2634,8 +2797,13 @@
       applyPlaybackRate(playlist[currentIndex]);
     });
 
+    const PLAY_ICON_SVG =
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 4.5v15l13-7.5z"/></svg>';
+    const PAUSE_ICON_SVG =
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="6" y="5" width="4" height="14" rx="1"/><rect class="f" x="14" y="5" width="4" height="14" rx="1"/></svg>';
+
     function updatePlayPauseIcon() {
-      playPauseBtn.textContent = isPlaying ? '⏸' : '▶';
+      playPauseBtn.innerHTML = isPlaying ? PAUSE_ICON_SVG : PLAY_ICON_SVG;
       playPauseBtn.setAttribute('aria-label', isPlaying ? 'Pausieren' : 'Abspielen');
       // Schwebende Vollbild-Leiste: bei Pause einblenden, bei Wiedergabe den
       // Ausblende-Timer starten (gilt für ARD/Video und YouTube gleichermaßen).
@@ -2671,6 +2839,8 @@
     // ---------- Embed-Sichtbarkeit ----------
 
     function showEmbedFor(provider) {
+      // Neues Item bzw. neuer Provider: alter Abspielfehler gilt nicht mehr.
+      hidePlayerError();
       ardEmbedEl.classList.toggle('hidden', provider !== 'ard');
       spotifyEmbedEl.classList.toggle('hidden', provider !== 'spotify');
       youtubeEmbedEl.classList.toggle('hidden', provider !== 'youtube');
@@ -2721,14 +2891,20 @@
     // Refresh-Versuchen läuft.
     const refreshedItemIds = new Set();
 
-    function showArdLoadError() {
-      loadErrorEl.textContent = 'Das Video konnte nicht geladen werden. Der Link ist evtl. abgelaufen oder wird vom Anbieter blockiert';
-      loadErrorEl.classList.remove('hidden');
+    function showArdLoadError(item, startAtSec, autoplay) {
+      showPlayerError(
+        'Das Video konnte nicht geladen werden. Der Link ist vielleicht abgelaufen oder wird vom Anbieter blockiert.',
+        () => {
+          // Erneuter Versuch inkl. frischem Link vom Server.
+          refreshedItemIds.delete(item.id);
+          loadArdItem(item, startAtSec, autoplay);
+        }
+      );
     }
 
     async function retryArdItemAfterRefresh(item, startAtSec, autoplay) {
       if (refreshedItemIds.has(item.id)) {
-        showArdLoadError();
+        showArdLoadError(item, startAtSec, autoplay);
         return;
       }
       refreshedItemIds.add(item.id);
@@ -2740,13 +2916,12 @@
         item.provider_uri = result.provider_uri;
         loadArdItem(item, startAtSec, autoplay);
       } catch {
-        showArdLoadError();
+        showArdLoadError(item, startAtSec, autoplay);
       }
     }
 
     function loadArdItem(item, startAtSec, autoplay) {
       showEmbedFor('ard');
-      loadErrorEl.classList.add('hidden');
       if (hls) {
         try {
           hls.destroy();
@@ -2781,8 +2956,7 @@
           { once: true }
         );
       } else {
-        loadErrorEl.textContent = 'Dieses Videoformat (HLS) wird von deinem Browser nicht unterstützt';
-        loadErrorEl.classList.remove('hidden');
+        showPlayerError('Dieses Videoformat (HLS) spielt dein Browser nicht ab. Versuche es mit einem aktuellen Chrome, Firefox oder Safari.');
       }
     }
 
@@ -3533,7 +3707,10 @@
       const busy =
         (replyForm && !replyForm.classList.contains('hidden')) || (editForm && !editForm.classList.contains('hidden'));
       if (busy) return;
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      });
       el.style.setProperty('--highlight-color', resolveAuthorColor(c));
       el.classList.add('timecode-highlight');
       setTimeout(() => el.classList.remove('timecode-highlight'), 6000);
@@ -4232,11 +4409,6 @@
       }
     }
 
-    function itemLabel(itemId) {
-      const item = playlist.find((it) => it.id === itemId);
-      return item ? item.title : '(gelöschtes Element)';
-    }
-
     async function submitMixReply(parentId, body, formEl, image) {
       const payload = {
         parent_id: parentId,
@@ -4499,8 +4671,8 @@
         } catch (err) {
           if (err.status === 403) {
             closeEdit();
-            el.querySelector(':scope > .comment-head > .edit-toggle')?.remove();
-            el.querySelector(':scope > .comment-head > .delete-btn')?.remove();
+            el.querySelector(':scope > .comment-head .edit-toggle')?.remove();
+            el.querySelector(':scope > .comment-head .delete-btn')?.remove();
             form.remove();
             alert(
               'Dieser Kommentar lässt sich mit dem aktuellen Anzeigenamen nicht mehr ' +
@@ -4531,8 +4703,8 @@
         <div class="comment-head">
           <span class="author" style="color: ${color}">${escapeHtml(r.author_name)}</span>
           <span class="date" title="${formatDateOnly(r.created_at)}">${formatCommentTime(r.created_at)}</span>
-          ${canEdit ? '<button type="button" class="link-btn edit-toggle">bearbeiten</button>' : ''}
-          ${canDelete ? '<button type="button" class="link-btn danger delete-btn">löschen</button>' : ''}
+          ${canEdit ? '<button type="button" class="link-btn edit-toggle">Bearbeiten</button>' : ''}
+          ${canDelete ? '<button type="button" class="link-btn danger delete-btn">Löschen</button>' : ''}
         </div>
         <div class="comment-body">${linkifyWithPlaylistRefs(escapeHtml(r.body), playlist, threadOriginItemId(r))}</div>
         ${r.image ? '<div class="comment-image-wrap"><img class="comment-image" alt="Bild im Kommentar"></div>' : ''}
@@ -4543,7 +4715,7 @@
         imgEl.addEventListener('click', () => openImageLightbox(r.image));
       }
       el.querySelector('.delete-btn')?.addEventListener('click', () => deleteMixComment(r.id));
-      el.querySelector('.comment-head').appendChild(buildReadToggleButton(r, el, authorName, onReadToggled));
+      attachCommentHeadControls(el, r, authorName, onReadToggled);
       el.appendChild(buildReactionsRow(r));
       if (canEdit) {
         const { form, openEdit } = buildMixEditForm(r.id, () => r.body, () => r.image, el);
@@ -4567,13 +4739,13 @@
           <button type="button" class="timecode-link"></button>
           <span class="author" style="color: ${color}">${escapeHtml(c.author_name)}</span>
           <span class="date" title="${formatDateOnly(c.created_at)}">${formatCommentTime(c.created_at)}</span>
-          ${canEdit ? '<button type="button" class="link-btn edit-toggle">bearbeiten</button>' : ''}
-          ${canDelete ? '<button type="button" class="link-btn danger delete-btn">löschen</button>' : ''}
+          ${canEdit ? '<button type="button" class="link-btn edit-toggle">Bearbeiten</button>' : ''}
+          ${canDelete ? '<button type="button" class="link-btn danger delete-btn">Löschen</button>' : ''}
         </div>
         <div class="comment-body">${linkifyWithPlaylistRefs(escapeHtml(c.body), playlist, c.item_id)}</div>
         ${c.image ? '<div class="comment-image-wrap"><img class="comment-image" alt="Bild im Kommentar"></div>' : ''}
         <div class="replies"></div>
-        <button type="button" class="link-btn reply-toggle">antworten</button>
+        <button type="button" class="link-btn reply-toggle">Antworten</button>
         <form class="reply-form hidden">
           <textarea class="reply-body" maxlength="2000" rows="2" placeholder="Antwort …"></textarea>
           <p class="field-hint comment-syntax-hint">Songs erwähnen mit @, Timestamps mit # (etwa #1:20)</p>
@@ -4591,20 +4763,11 @@
       }
       item.querySelector('.replies').insertAdjacentElement('beforebegin', buildReactionsRow(c));
 
-      // Der Item-Kontext steht bereits in der Gruppenüberschrift (siehe
-      // renderComments) – hier deshalb nur noch der Zeitpunkt, wenn die
-      // Playlist mehr als ein Item hat; bei genau einem Item (z. B. der
-      // Regelfall bei einer reinen ARD-Session) zeigt der Badge weiterhin
-      // Item + Zeit gemeinsam, da dort keine Gruppenüberschrift erscheint.
-      const showItemLabel = playlist.length <= 1;
+      // Der Badge zeigt nur den Zeitpunkt: bei mehreren Items steht der
+      // Item-Kontext in der Gruppenüberschrift (siehe renderComments), bei
+      // genau einem Item steht dessen Titel ohnehin über dem Player.
       item.querySelector('.timecode-link').textContent =
-        c.timecode_sec == null
-          ? showItemLabel
-            ? itemLabel(c.item_id)
-            : '▶ abspielen'
-          : showItemLabel
-          ? `${itemLabel(c.item_id)} · ${formatTime(c.timecode_sec)}`
-          : formatTime(c.timecode_sec);
+        c.timecode_sec == null ? '▶ abspielen' : formatTime(c.timecode_sec);
       item.querySelector('.timecode-link').addEventListener('click', () => {
         const idx = playlist.findIndex((it) => it.id === c.item_id);
         if (idx === -1) return;
@@ -4617,7 +4780,10 @@
       });
 
       item.querySelector('.delete-btn')?.addEventListener('click', () => deleteMixComment(c.id));
-      item.querySelector('.comment-head').appendChild(buildReadToggleButton(c, item, authorName, onReadToggled));
+      attachCommentHeadControls(item, c, authorName, onReadToggled);
+      // "antworten" direkt neben die Reactions (statt unter alle Antworten),
+      // spart eine eigene Zeile pro Kommentar.
+      item.querySelector(':scope > .reactions-row').insertAdjacentElement('beforebegin', item.querySelector(':scope > .reply-toggle'));
 
       if (canEdit) {
         const { form, openEdit } = buildMixEditForm(c.id, () => c.body, () => c.image, item);

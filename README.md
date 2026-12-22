@@ -98,7 +98,9 @@ bestehendes Volume wird also weiterverwendet. Vor dem ersten
    Login, kein Token). Er ist damit geräteübergreifend verfügbar, sobald
    derselbe Name verwendet wird; Kehrseite wie überall sonst im Projekt: wer
    denselben Namen wie jemand anderes wählt, sieht auch dessen Gelesen-Status.
-   Eigene Kommentare gelten automatisch als gelesen.
+   Eigene Kommentare gelten automatisch als gelesen. Ungelesene Kommentare
+   tragen einen blauen Punkt im Kopf (Klick markiert als gelesen); Bearbeiten,
+   Löschen und das Umschalten des Gelesen-Status liegen im ⋯-Menü der Karte.
 
 ## Reverse-Proxy unter einem Unterpfad (z. B. /duett/)
 
@@ -234,7 +236,7 @@ verloren gegangen). Kommentare hängen am jeweils aktiven Playlist-Item
 Beim Anlegen einer Session fragt die Startseite standardmäßig nach einem
 Passwort (Feld „Passwort für diese Session“, leer lassen für offenen
 Zugriff). Zusätzlich lässt sich über den Admin-Link (`?admin=<token>`) im
-Bereich „Zugriffsschutz“ jederzeit ein Passwort für die Session setzen,
+Menü „Session-Einstellungen“ (oben rechts) unter „Zugriffsschutz“ jederzeit ein Passwort für die Session setzen,
 ändern oder wieder entfernen.
 Ist ein Passwort gesetzt, verlangt sowohl die Seite als auch die zugehörige
 API (Metadaten, Kommentare) eine korrekte Eingabe, bevor Titel oder Inhalte
