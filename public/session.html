@@ -11,7 +11,7 @@
 <link rel="icon" href="favicon-16x16.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#17141c">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-stream-id="">
@@ -75,6 +75,7 @@
               <div class="now-playing-meta">
                 <div id="now-playing-title" class="now-playing-title">–</div>
                 <div id="now-playing-artist" class="now-playing-artist"></div>
+                <div id="now-playing-position" class="playlist-position"></div>
               </div>
               <select id="speed-select" class="speed-select" aria-label="Wiedergabegeschwindigkeit">
                 <option value="0.5">0.5×</option>
@@ -119,15 +120,20 @@
               <div class="bubble-overlay" id="bubble-overlay"></div>
             </div>
 
-            <div class="marker-bar" id="marker-bar"></div>
-
             <!-- Gemeinsamer Container für Scrubber + Steuerleiste: im
                  Vollbild bei ARD/Video schwebt er als Glass-Leiste über dem
                  Bild (siehe .player-wrap.fs-overlay in style.css). -->
             <div class="player-controls" id="player-controls">
-            <div class="mobile-scrubber track" id="mobile-scrubber">
-              <div class="mobile-scrubber-fill track-fill" id="mobile-scrubber-fill"></div>
-              <div class="mobile-scrubber-thumb track-thumb" id="mobile-scrubber-thumb"></div>
+            <div class="score no-names" id="marker-bar">
+              <div class="score-names" id="score-names" aria-hidden="true"></div>
+              <div class="score-stage" id="score-stage">
+                <div class="mobile-scrubber track" id="mobile-scrubber">
+                  <div class="mobile-scrubber-fill track-fill" id="mobile-scrubber-fill"></div>
+                  <div class="mobile-scrubber-thumb track-thumb" id="mobile-scrubber-thumb"></div>
+                </div>
+              </div>
+              <div class="score-axis" id="score-axis" aria-hidden="true"></div>
+              <div class="score-tip" id="score-tip" role="tooltip" hidden></div>
             </div>
 
             <div class="seek-buttons">
@@ -182,7 +188,7 @@
         </div>
 
         <section class="card comment-compose-card">
-          <button type="button" id="comment-here-btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg> Kommentar an aktueller Stelle</button>
+          <button type="button" id="comment-here-btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg> <span id="comment-here-label">Kommentar an aktueller Stelle</span></button>
 
           <form id="comment-form" class="hidden">
             <div id="comment-timecode-field">

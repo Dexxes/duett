@@ -102,6 +102,15 @@ bestehendes Volume wird also weiterverwendet. Vor dem ersten
    tragen einen blauen Punkt im Kopf (Klick markiert als gelesen); Bearbeiten,
    Löschen und das Umschalten des Gelesen-Status liegen im ⋯-Menü der Karte.
 
+## Zeitleiste und Farben
+
+Die Zeitleiste unter dem Player zeigt alle Kommentare des aktuellen Elements
+als Punkte: eigene oberhalb der Linie, die der anderen darunter. Die Linie
+selbst lässt sich ziehen. Bei bis zu zwei Personen stehen die Namen links, ab
+drei nur noch im Tooltip (Hover, Tastaturfokus oder Antippen). Die Oberfläche
+übernimmt als Akzentfarbe die selbst gewählte Farbe. Die Schriften (Manrope,
+Bricolage Grotesque, SIL OFL) liegen in `public/fonts`.
+
 ## Reverse-Proxy unter einem Unterpfad (z. B. /duett/)
 
 Die App unterstützt Hosting unter einem Unterpfad einer bestehenden Domain

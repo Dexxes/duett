@@ -1,14 +1,57 @@
+/* Schriften selbst gehostet (SIL OFL, Lizenztexte in public/fonts). */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('fonts/manrope-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('fonts/manrope-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('fonts/bricolage-grotesque-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('fonts/bricolage-grotesque-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
 :root {
-  --bg: #0f1115;
-  --surface: #1a1d24;
-  --surface-alt: #22262f;
-  --border: #2c313c;
-  --text: #e7e9ee;
-  --text-muted: #9aa1ad;
-  --accent: #5b8def;
-  --accent-hover: #7aa4f2;
-  --danger: #e0555f;
-  --radius: 10px;
+  --bg: #17141c;
+  --surface: #201c26;
+  --surface-alt: #2a2531;
+  --border: #332d3d;
+  --line: #3a3343;
+  --text: #eeeaf2;
+  --text-muted: #a9a1b4;
+  /* Die Oberfläche hat keine eigene Akzentfarbe: app.js setzt --accent auf
+     die Farbe der Person, die gerade kommentiert (siehe applyOwnColor).
+     --accent-ink ist die dazu lesbare Schriftfarbe. */
+  --accent: #57dbd0;
+  --accent-ink: #17141c;
+  --accent-hover: color-mix(in srgb, var(--accent) 80%, white);
+  --danger: #ec6a73;
+  --radius: 14px;
+  --font-display: 'Bricolage Grotesque', 'Manrope', sans-serif;
 
   /* Glass-Optik der schwebenden Vollbild-Steuerleiste (ARD/Video). */
   --glass-bg: rgba(255, 255, 255, 0.10);
@@ -24,7 +67,7 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -121,7 +164,7 @@ textarea {
 input:focus, textarea:focus, select:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.28);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 /* Sichtbarer Tastatur-Fokus für alle Bedienelemente (Maus-Klicks lösen
@@ -143,8 +186,10 @@ button {
   padding: 10px 16px;
   font-size: 14px;
   font-weight: 500;
+  font-family: inherit;
   background: var(--accent);
-  color: white;
+  color: var(--accent-ink);
+  font-weight: 600;
   transition: background 0.15s;
 }
 
@@ -648,7 +693,7 @@ video {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(91, 141, 239, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   border: 1px solid var(--accent);
   border-radius: 999px;
   padding: 4px 6px 4px 10px;
@@ -773,7 +818,7 @@ video {
 
 .play-pause-btn {
   background: var(--accent);
-  color: white;
+  color: var(--accent-ink);
   border-color: var(--accent);
   min-width: 44px;
   font-size: 15px;
@@ -969,7 +1014,7 @@ video {
   height: 12px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 4px rgba(91, 141, 239, 0.25);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
   transform: translate(-50%, -50%);
 }
 
@@ -1530,7 +1575,7 @@ video {
 
 .reaction-pill.mine {
   border-color: var(--accent);
-  background: rgba(91, 141, 239, 0.15);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
 .reaction-count {
@@ -1634,7 +1679,7 @@ video {
   padding: 0;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.22);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
   flex-shrink: 0;
 }
 
@@ -3470,4 +3515,477 @@ a.playlist-item-link .provider-icon {
   height: 1em;
   margin-right: 0.3em;
   vertical-align: -0.125em;
+}
+
+/* ========================================================= */
+/* Eigene Optik                                              */
+/* ========================================================= */
+
+.site-header h1,
+.card h2,
+.hero-title,
+.wizard-step-title,
+.modal-box h2,
+.now-playing-title {
+  font-family: var(--font-display);
+}
+
+.card {
+  border-color: transparent;
+}
+
+.mix-pos-display,
+.timecode-link,
+.timestamp-link,
+.date,
+.score-axis,
+.score-tip-time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wortmarke "duett." – der Punkt trägt die eigene Farbe. */
+.site-header h1 {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.logo-link::after,
+.hero-title::after {
+  content: '.';
+  color: var(--accent);
+}
+
+.logo-link {
+  text-transform: lowercase;
+}
+
+.hero-title {
+  background: none;
+  color: var(--text);
+  text-transform: lowercase;
+  letter-spacing: -0.03em;
+}
+
+#stream-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+/* Beide Werte für dunkle Buttons, die sonst die helle Akzent-Schrift erben. */
+.jump-to button,
+.reaction-pill,
+.step-btn {
+  color: var(--text);
+}
+
+.name-chip-dot {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+
+/* Hauptaktion: heller Knopf, damit er sich von Play abhebt. */
+#comment-here-btn {
+  background: var(--text);
+  color: var(--bg);
+  min-height: 46px;
+  font-weight: 700;
+}
+
+#comment-here-btn:hover {
+  background: #fff;
+}
+
+.comment-compose-card {
+  background: transparent;
+  padding: 0;
+}
+
+.comment-compose-card:has(#comment-form:not(.hidden)) {
+  background: var(--surface);
+  padding: 20px;
+}
+
+.play-pause-btn,
+.icobtn.btn-primary {
+  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+}
+
+.seek-btn {
+  border-color: transparent;
+}
+
+/* ---------- Kommentare: Initialen statt Rahmen ---------- */
+
+.comment-section-card {
+  background: transparent;
+  padding: 0;
+}
+
+.comment-section-card .comment-list-header {
+  background: var(--bg);
+  padding-bottom: 8px;
+}
+
+.comment-list {
+  gap: 4px;
+}
+
+.comment,
+.reply {
+  position: relative;
+  border: none;
+  border-radius: var(--radius);
+  padding: 12px 12px 12px 56px;
+}
+
+.reply {
+  margin: 10px 0 0;
+  padding: 4px 0 4px 34px;
+  background: transparent;
+}
+
+.avatar {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #17141c;
+}
+
+.reply > .avatar {
+  left: 0;
+  top: 4px;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+
+.comment .replies:not(:empty) {
+  border-left: 2px solid var(--surface-alt);
+  padding-left: 12px;
+  margin-top: 10px;
+}
+
+.comment .author {
+  color: var(--text) !important;
+}
+
+.comment.active-item-comment {
+  background: var(--surface);
+  outline: none;
+}
+
+.timecode-link {
+  border-color: transparent;
+  border-radius: 999px;
+  color: var(--text);
+}
+
+.comment-group-header {
+  border-color: transparent;
+}
+
+/* Verlinkte Playlist-Einträge im Kommentartext als Chip. */
+.comment-body a.playlist-item-link,
+.comment-bubble-body a.playlist-item-link {
+  display: inline-block;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.comment-body a.timestamp-link {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* ---------- Playlist ---------- */
+
+.playlist-item {
+  border-left: none;
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.playlist-item:hover {
+  background: var(--surface-alt);
+}
+
+.playlist-item.active {
+  border-left: none;
+  background: var(--surface-alt);
+}
+
+.playlist-item.active .provider-icon {
+  color: var(--accent);
+}
+
+.playlist-item-title {
+  font-weight: 700;
+}
+
+.playlist-position {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---------- Zeitleiste ("Partitur") ----------
+   Mittellinie = Scrubber (ziehen zum Springen). Eigene Kommentare sitzen
+   darüber, alle anderen darunter. Bei bis zu zwei Personen stehen die Namen
+   links, sonst nur im Tooltip (siehe renderMarkers in app.js). */
+.score {
+  position: relative;
+  margin-top: 12px;
+  padding: 10px 16px 6px;
+  background: var(--bg);
+  border-radius: var(--radius);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+}
+
+.score-names {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-muted);
+  max-width: 110px;
+}
+
+.score-names > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score.no-names .score-names {
+  display: none;
+}
+
+.score.no-names {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.score-stage {
+  grid-column: -2;
+  grid-row: 1;
+  position: relative;
+  min-height: 56px;
+}
+
+.score .mobile-scrubber {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  margin: 0;
+  background: var(--line);
+  touch-action: none;
+}
+
+/* Größere Trefferfläche zum Ziehen. */
+.score .mobile-scrubber::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.score-axis {
+  grid-column: -2;
+  grid-row: 2;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  min-height: 18px;
+}
+
+.score .marker {
+  position: absolute;
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  transform: translateX(-50%);
+  background: transparent;
+  border-radius: 50%;
+  z-index: 2;
+}
+
+.score .marker::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--marker-color);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.score .marker:hover::before,
+.score .marker:focus-visible::before {
+  transform: scale(1.25);
+}
+
+.score-stem {
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--marker-color);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.score-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  width: max-content;
+  max-width: min(300px, 100%);
+  padding: 10px 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.score-tip[hidden] {
+  display: none;
+}
+
+.score-tip-row + .score-tip-row {
+  margin-top: 8px;
+}
+
+.score-tip-name {
+  font-weight: 700;
+}
+
+.score-tip-time {
+  color: var(--text-muted);
+  margin-left: 6px;
+}
+
+.score-tip-body {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Vollbild: wie bisher keine Kommentar-Übersicht; auf schmalen Screens
+   bleibt nur der Scrubber in der schwebenden Leiste. */
+.player-wrap:fullscreen .score {
+  display: none;
+}
+
+.player-wrap:-webkit-full-screen .score {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .site-header h1 {
+    font-size: 26px;
+  }
+
+  #stream-title {
+    font-size: 16px;
+  }
+
+  .score {
+    padding: 8px 12px 4px;
+  }
+
+  .score-names {
+    max-width: 64px;
+    font-size: 12px;
+  }
+
+  /* Der große Knopf ist mobil ausgeblendet (💬 in der Steuerleiste). */
+  .comment-compose-card:has(#comment-form.hidden) {
+    padding: 0;
+  }
+
+  .player-wrap.fs-overlay .score,
+  .player-wrap:fullscreen .score {
+    display: grid;
+    background: transparent;
+    padding: 0 6px;
+  }
+
+  .player-wrap.fs-overlay .score-names,
+  .player-wrap.fs-overlay .score-axis,
+  .player-wrap.fs-overlay .score .marker,
+  .player-wrap.fs-overlay .score-stem {
+    display: none;
+  }
+
+  .player-wrap.fs-overlay .score {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .player-wrap.fs-overlay .score-stage {
+    min-height: 24px;
+    height: 24px !important;
+  }
+
+  .player-wrap.fs-overlay .score .mobile-scrubber {
+    top: 10px !important;
+    background: rgba(255, 255, 255, 0.25);
+  }
+}
+
+.score .scrubber-marker {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .player-wrap.fs-overlay .score .scrubber-marker {
+    display: block;
+  }
+}
+
+.player-wrap.fs-overlay .playlist-position,
+.player-wrap:fullscreen[data-provider="ard"] .playlist-position {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  /* Gleiche Maße wie bisher, damit die Leiste in eine Zeile passt. */
+  .transport-toolbar .play-pause-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.site-header .hero-title {
+  font-size: 46px;
+  margin-bottom: 12px;
 }
