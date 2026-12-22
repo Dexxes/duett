@@ -3989,3 +3989,15 @@ a.playlist-item-link .provider-icon {
   font-size: 46px;
   margin-bottom: 12px;
 }
+
+/* Das Anbieter-Icon ist ein Link: ohne eigene Farbe bekäme das SVG das
+   dunkle Browser-Blau für Links. */
+.playlist-item-provider-link,
+.playlist-item-provider-link:visited {
+  color: var(--text-muted);
+}
+
+.playlist-item-provider-link:hover,
+.playlist-item-provider-link:focus-visible {
+  color: var(--text);
+}
