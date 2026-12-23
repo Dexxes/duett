@@ -4109,3 +4109,38 @@ a.playlist-item-link .provider-icon {
     height: 96px;
   }
 }
+
+/* ---------- Ladeanzeige der Kommentare ---------- */
+
+.comment-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 20px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.comment-loading::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: comment-spin 0.8s linear infinite;
+}
+
+@keyframes comment-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comment-loading::before {
+    animation: none;
+  }
+}

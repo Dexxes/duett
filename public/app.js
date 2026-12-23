@@ -3,7 +3,6 @@
 
   const NAME_KEY = 'duett_author_name';
   const COLOR_KEY = 'duett_author_color';
-  const SORT_ORDER_KEY = 'duett_comment_sort';
   const PLAYLIST_SORT_KEY = 'duett_playlist_sort';
   const READ_FILTER_KEY = 'duett_read_filter';
   const STREAM_ACCESS_KEY = 'duett_stream_access';
@@ -2192,6 +2191,13 @@
     let commentsMutationSeq = 0;
     let commentsLoadSeq = 0;
     let commentsRenderDeferred = false;
+    let commentsLoaded = false;
+    // Schrittweiser Aufbau bei vielen Kommentaren (siehe appendCommentThreads).
+    const COMMENT_BATCH = 40;
+    let commentRenderLimit = COMMENT_BATCH;
+    let commentQueue = []; // noch nicht gezeichnete Stränge
+    let commentMoreEl = null;
+    let commentMoreObserver = null;
     let currentIndex = -1;
     let spotifyController = null;
     let spotifyHasLoadedTrack = false;
@@ -2326,45 +2332,10 @@
     const fsReplyBadge = document.getElementById('fs-reply-badge');
     const fsReplyAuthorEl = document.getElementById('fs-reply-author');
     const fsReplyCancelBtn = document.getElementById('fs-reply-cancel');
-    const sortToggle = document.getElementById('sort-toggle');
-    const sortOptions = sortToggle.closest('.sort-switch').querySelectorAll('.sort-switch-option');
     const playlistSortToggle = document.getElementById('playlist-sort-toggle');
     const playlistSortOptions = playlistSortToggle
       ? playlistSortToggle.closest('.sort-switch').querySelectorAll('.sort-switch-option')
       : [];
-
-    // ---------- Kommentar-Sortierung innerhalb eines Playlist-Items ----------
-    //
-    // Die Playlist-Position bestimmt weiterhin die Grundreihenfolge der
-    // Kommentar-Gruppen (siehe renderComments) – dieser Umschalter regelt nur
-    // die Reihenfolge INNERHALB der Kommentare zum selben Item ("früh/spät
-    // im Titel zuerst"), analog zum früheren ARD-only-Umschalter.
-
-    let sortOrder = localStorage.getItem(SORT_ORDER_KEY) === 'desc' ? 'desc' : 'asc';
-
-    function updateSortUI() {
-      sortToggle.checked = sortOrder === 'desc';
-      sortOptions.forEach((opt) => opt.classList.toggle('active', opt.dataset.value === sortOrder));
-    }
-    updateSortUI();
-
-    function setSortOrder(order) {
-      if (order !== 'asc' && order !== 'desc') return;
-      sortOrder = order;
-      localStorage.setItem(SORT_ORDER_KEY, sortOrder);
-      updateSortUI();
-      renderComments({ userAction: true });
-    }
-
-    sortToggle.addEventListener('change', () => setSortOrder(sortToggle.checked ? 'desc' : 'asc'));
-    // preventDefault: sonst schaltet der Klick auf den Text zusätzlich die
-    // Checkbox im umschließenden <label> um und hebt die Wahl wieder auf.
-    sortOptions.forEach((opt) =>
-      opt.addEventListener('click', (e) => {
-        e.preventDefault();
-        setSortOrder(opt.dataset.value);
-      })
-    );
 
     // ---------- Playlist-Sortierung nach Hinzufüge-Datum ----------
     //
@@ -2412,6 +2383,7 @@
     buildReadFilterControl(readFilterEl, readFilter, (value) => {
       readFilter = value;
       localStorage.setItem(READ_FILTER_KEY, value);
+      commentRenderLimit = COMMENT_BATCH;
       renderComments({ userAction: true });
     });
 
@@ -3959,6 +3931,7 @@
     }
 
     function scrollAndHighlightComment(c) {
+      renderCommentThread(c.id);
       const el = commentList.querySelector(`.comment[data-id="${c.id}"]`);
       if (!el) return;
       const replyForm = el.querySelector(':scope > .reply-form');
@@ -4783,10 +4756,15 @@
         // Noch nicht bestätigte (optimistische) Einträge behalten.
         const pending = comments.filter((c) => c.pending);
         comments = pending.length ? data.concat(pending) : data;
+        commentsLoaded = true;
         renderComments();
         renderMarkers();
       } catch (err) {
         console.error('Kommentare konnten nicht geladen werden:', err);
+        if (!commentsLoaded && loadSeq === commentsLoadSeq) {
+          commentList.innerHTML =
+            '<p class="empty-state" role="alert">Kommentare konnten nicht geladen werden. Neuer Versuch folgt automatisch.</p>';
+        }
       }
     }
 
@@ -5261,7 +5239,7 @@
     // Gruppiert Kommentare nach Playlist-Item (Reihenfolge = Playlist-
     // Position), damit die Zugehörigkeit mehrerer Kommentare zum selben Item
     // visuell erkennbar ist (siehe ToDo.md/Merge-Entscheidung) – innerhalb
-    // jeder Gruppe gilt der Früh/Spät-Umschalter (sortOrder).
+    // jeder Gruppe zählt die Zeit im Titel.
     const commentFormObserver = new MutationObserver(() => {
       if (!commentsRenderDeferred) return;
       const stillOpen =
@@ -5329,7 +5307,10 @@
         return false;
       });
 
+      if (!commentsLoaded && comments.length === 0) return; // Ladeanzeige stehen lassen
+
       if (filtered.length === 0) {
+        commentQueue = [];
         const message =
           allTopLevel.length === 0
             ? 'Noch keine Kommentare – sei der/die Erste!'
@@ -5352,64 +5333,111 @@
         if (!orderedItemIds.includes(id)) orderedItemIds.push(id);
       });
 
-      commentList.innerHTML = '';
+      commentQueue = [];
       const showGroupHeaders = playlist.length > 1;
       orderedItemIds.forEach((itemId) => {
         const groupComments = groups.get(itemId).sort((a, b) => {
-          const ta = a.timecode_sec ?? 0;
-          const tb = b.timecode_sec ?? 0;
-          const diff = sortOrder === 'asc' ? ta - tb : tb - ta;
+          const diff = (a.timecode_sec ?? 0) - (b.timecode_sec ?? 0);
           return diff !== 0 ? diff : a.created_at - b.created_at;
         });
-        const item = playlist.find((it) => it.id === itemId);
-
-        if (showGroupHeaders) {
-          const header = document.createElement('button');
-          header.type = 'button';
-          header.className = 'comment-group-header';
-          header.dataset.itemId = String(itemId);
-          header.disabled = !item;
-          header.innerHTML = `<span class="comment-group-icon"></span><span class="comment-group-title"></span>`;
-          header.querySelector('.comment-group-icon').innerHTML = playlistItemIconSvg(item ? item.provider : null);
-          header.querySelector('.comment-group-title').textContent = item ? item.title : '(gelöschtes Element)';
-          if (item) {
-            header.addEventListener('click', () => {
-              const idx = playlist.findIndex((it) => it.id === itemId);
-              if (idx !== -1) loadItemIntoPlayer(idx, true);
-            });
-          }
-          // Pille rechts in der Titelleiste (eigener Button, da Buttons
-          // nicht verschachtelt werden dürfen).
-          const pill = document.createElement('button');
-          pill.type = 'button';
-          pill.className = 'unread-dot group-read-pill';
-          pill.title = 'Alle Kommentare zu diesem Titel als gelesen markieren';
-          pill.setAttribute('aria-label', pill.title);
-          pill.addEventListener('click', () => markItemRead(itemId, pill));
-          const row = document.createElement('div');
-          row.className = 'comment-group-row';
-          row.append(header, pill);
-          commentList.appendChild(row);
-        }
-
-        const groupEl = document.createElement('div');
-        groupEl.className = 'comment-group';
-        groupComments.forEach((c) => {
-          if (keptCards.has(c.id)) {
-            groupEl.appendChild(keptCards.get(c.id));
-            return;
-          }
-          const el = buildMixCommentElement(c);
-          groupEl.appendChild(el);
-          const repliesEl = el.querySelector('.replies');
-          (byParent[c.id] || [])
-            .sort((a, b) => a.created_at - b.created_at)
-            .forEach((r) => repliesEl.appendChild(buildMixReplyElement(r)));
+        groupComments.forEach((comment, i) => {
+          commentQueue.push({
+            comment,
+            itemId,
+            firstInGroup: i === 0,
+            showHeader: showGroupHeaders && i === 0,
+            replies: (byParent[comment.id] || []).sort((a, b) => a.created_at - b.created_at),
+            keptCard: keptCards.get(comment.id),
+          });
         });
-        commentList.appendChild(groupEl);
       });
+
+      commentList.innerHTML = '';
+      commentMoreObserver?.disconnect();
+      commentMoreEl = null;
+      appendCommentThreads(commentRenderLimit);
+    }
+
+    function appendCommentGroupHeader(itemId) {
+      const item = playlist.find((it) => it.id === itemId);
+      const header = document.createElement('button');
+      header.type = 'button';
+      header.className = 'comment-group-header';
+      header.dataset.itemId = String(itemId);
+      header.disabled = !item;
+      header.innerHTML = `<span class="comment-group-icon"></span><span class="comment-group-title"></span>`;
+      header.querySelector('.comment-group-icon').innerHTML = playlistItemIconSvg(item ? item.provider : null);
+      header.querySelector('.comment-group-title').textContent = item ? item.title : '(gelöschtes Element)';
+      if (item) {
+        header.addEventListener('click', () => {
+          const idx = playlist.findIndex((it) => it.id === itemId);
+          if (idx !== -1) loadItemIntoPlayer(idx, true);
+        });
+      }
+      // Pille rechts in der Titelleiste (eigener Button, da Buttons
+      // nicht verschachtelt werden dürfen).
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'unread-dot group-read-pill';
+      pill.title = 'Alle Kommentare zu diesem Titel als gelesen markieren';
+      pill.setAttribute('aria-label', pill.title);
+      pill.addEventListener('click', () => markItemRead(itemId, pill));
+      const row = document.createElement('div');
+      row.className = 'comment-group-row';
+      row.append(header, pill);
+      commentList.insertBefore(row, commentMoreEl);
+    }
+
+    // Hängt die nächsten `count` Stränge aus der Warteschlange an. Am Ende
+    // steht, solange noch etwas fehlt, ein Platzhalter; kommt er in Sicht,
+    // folgt der nächste Schub. Angehängt wird nur, sodass das auch bei
+    // offenem Antwortfeld funktioniert.
+    function appendCommentThreads(count) {
+      commentMoreObserver?.disconnect();
+      commentMoreEl?.remove();
+      commentMoreEl = null;
+
+      commentQueue.splice(0, count).forEach((entry) => {
+        if (entry.showHeader) appendCommentGroupHeader(entry.itemId);
+        let groupEl = commentList.lastElementChild;
+        if (entry.firstInGroup || !groupEl?.classList.contains('comment-group')) {
+          groupEl = document.createElement('div');
+          groupEl.className = 'comment-group';
+          commentList.appendChild(groupEl);
+        }
+        if (entry.keptCard) {
+          groupEl.appendChild(entry.keptCard);
+          return;
+        }
+        const el = buildMixCommentElement(entry.comment);
+        groupEl.appendChild(el);
+        const repliesEl = el.querySelector('.replies');
+        entry.replies.forEach((r) => repliesEl.appendChild(buildMixReplyElement(r)));
+      });
+
+      if (commentQueue.length > 0) {
+        commentMoreEl = document.createElement('p');
+        commentMoreEl.className = 'comment-loading';
+        commentMoreEl.textContent = 'Weitere Kommentare werden geladen …';
+        commentList.appendChild(commentMoreEl);
+        commentMoreObserver = new IntersectionObserver((entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          commentRenderLimit += COMMENT_BATCH;
+          appendCommentThreads(COMMENT_BATCH);
+        });
+        commentMoreObserver.observe(commentMoreEl);
+      }
       highlightActiveItemComments();
       updateGroupReadPills();
+    }
+
+    // Zeichnet bis einschließlich des Strangs `commentId` (für Sprünge aus
+    // der Zeitleiste zu noch nicht aufgebauten Kommentaren).
+    function renderCommentThread(commentId) {
+      const index = commentQueue.findIndex((entry) => entry.comment.id === commentId);
+      if (index === -1) return;
+      commentRenderLimit += index + 1;
+      appendCommentThreads(index + 1);
     }
 
     // ---------- Init ----------
