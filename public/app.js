@@ -2343,7 +2343,7 @@
       sortOrder = order;
       localStorage.setItem(SORT_ORDER_KEY, sortOrder);
       updateSortUI();
-      renderComments();
+      renderComments({ userAction: true });
     }
 
     sortToggle.addEventListener('change', () => setSortOrder(sortToggle.checked ? 'desc' : 'asc'));
@@ -2402,7 +2402,7 @@
     buildReadFilterControl(readFilterEl, readFilter, (value) => {
       readFilter = value;
       localStorage.setItem(READ_FILTER_KEY, value);
-      renderComments();
+      renderComments({ userAction: true });
     });
 
     function onReadToggled() {
@@ -5263,9 +5263,31 @@
     });
     commentFormObserver.observe(commentList, { subtree: true, attributes: true, attributeFilter: ['class'] });
 
-    function renderComments() {
+    // Für Filter-/Sortierwechsel: Leere Antwortfelder werden geschlossen.
+    // Karten mit angefangener Antwort oder offener Bearbeitung liefert die
+    // Funktion zurück, damit renderComments sie samt Eingabe übernimmt.
+    function takeCardsWithDrafts() {
+      commentList.querySelectorAll('.reply-form:not(.hidden)').forEach((form) => {
+        const hasText = form.querySelector('.reply-body').value.trim() !== '';
+        const hasImage = !!form.querySelector('.image-attach-preview-wrap:not(.hidden)');
+        if (!hasText && !hasImage) form.classList.add('hidden');
+      });
+      const cards = new Map();
+      commentList.querySelectorAll('.comment[data-id]').forEach((card) => {
+        if (card.querySelector('.reply-form:not(.hidden), .edit-form:not(.hidden)')) {
+          cards.set(Number(card.dataset.id), card);
+        }
+      });
+      return cards;
+    }
+
+    // userAction: vom Nutzer ausgelöst (Filter, Sortierung) und deshalb auch
+    // bei offenem Formular sofort ausgeführt.
+    function renderComments({ userAction = false } = {}) {
+      const keptCards = userAction ? takeCardsWithDrafts() : new Map();
       const anyFormOpen =
-        commentList.querySelector('.reply-form:not(.hidden)') || commentList.querySelector('.edit-form:not(.hidden)');
+        !userAction &&
+        (commentList.querySelector('.reply-form:not(.hidden)') || commentList.querySelector('.edit-form:not(.hidden)'));
       if (anyFormOpen) {
         // Nicht verwerfen, sondern nachholen, sobald das Formular zu ist
         // (siehe commentFormObserver) – sonst bliebe z. B. eine gerade
@@ -5274,7 +5296,8 @@
         commentsRenderDeferred = true;
         return;
       }
-      commentsRenderDeferred = false;
+      // Übernommene Karten sind veraltet: nach dem Schließen neu aufbauen.
+      commentsRenderDeferred = keptCards.size > 0;
 
       const allTopLevel = comments.filter((c) => c.parent_id === null);
       const byParent = {};
@@ -5287,6 +5310,7 @@
       // bleiben, sobald mindestens eine Antwort (Child-Kommentar) ungelesen
       // ist – auch wenn der Top-Level-Kommentar selbst bereits gelesen wurde.
       const filtered = allTopLevel.filter((c) => {
+        if (keptCards.has(c.id)) return true;
         if (matchesReadFilter(c, authorName, readFilter)) return true;
         if (readFilter === 'unread') {
           const replies = byParent[c.id] || [];
@@ -5361,6 +5385,10 @@
         const groupEl = document.createElement('div');
         groupEl.className = 'comment-group';
         groupComments.forEach((c) => {
+          if (keptCards.has(c.id)) {
+            groupEl.appendChild(keptCards.get(c.id));
+            return;
+          }
           const el = buildMixCommentElement(c);
           groupEl.appendChild(el);
           const repliesEl = el.querySelector('.replies');
