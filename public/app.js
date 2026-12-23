@@ -506,6 +506,10 @@
       onToggle?.();
     }
 
+    // Für die Sammel-Markierung pro Titel (siehe markItemRead), damit Punkt
+    // und Menütext auch ohne Neuaufbau der Liste nachgezogen werden.
+    el.refreshReadState = refresh;
+
     if (!isOwn) {
       dot.addEventListener('click', toggle);
       menuItem.addEventListener('click', toggle);
@@ -1615,6 +1619,97 @@
     return mentionDropdownEl;
   }
 
+  // ---------- ":"-Emoji-Vorschläge (wie in Slack/Telegram) ----------
+  //
+  // Nutzt dasselbe Dropdown wie die @-Mentions. Die Daten (Shortcodes und
+  // deutsche Stichwörter) werden erst beim ersten ":" nachgeladen.
+
+  const EMOJI_FAVORITES = ['😂', '👍', '❤️', '🔥', '😊', '🤔', '🎉', '👀'];
+  let emojiData = null; // [{ emoji, codes: [], words: [] }]
+  let emojiDataPromise = null;
+
+  function loadEmojiData() {
+    if (!emojiDataPromise) {
+      emojiDataPromise = fetch('emoji-data.json')
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then((rows) => {
+          emojiData = rows.map(([emoji, codes, words]) => ({ emoji, codes: codes.split(' '), words: words.split(' ') }));
+        })
+        .catch((err) => {
+          console.warn('Emoji-Liste konnte nicht geladen werden:', err);
+          emojiDataPromise = null; // beim nächsten ":" erneut versuchen
+        });
+    }
+    return emojiDataPromise;
+  }
+
+  // Wie findMentionQuery, aber für ":". Ein einzelnes Zeichen nach dem
+  // Doppelpunkt öffnet nichts, damit Smileys wie ":D" tippbar bleiben.
+  function findEmojiQuery(textarea) {
+    const caret = textarea.selectionStart ?? textarea.value.length;
+    const match = textarea.value.slice(0, caret).match(/(^|[\s(]):([\p{L}\p{N}_+-]*)(:?)$/u);
+    if (!match) return null;
+    const [, lead, query, closing] = match;
+    return { atIndex: match.index + lead.length, query: query.toLowerCase(), closed: closing === ':' };
+  }
+
+  // Rangfolge: exakter Shortcode, dann Treffer aus der Schnellauswahl
+  // (EMOJI_LIST, damit z. B. ":herz" mit ❤️ beginnt), Shortcode-Anfang,
+  // Stichwort-Anfang, Treffer mitten im Shortcode. Bei Gleichstand gilt die
+  // Unicode-Reihenfolge.
+  function searchEmojis(query) {
+    if (!query) return EMOJI_FAVORITES.map((e) => emojiData.find((d) => d.emoji === e)).filter(Boolean);
+    const hits = [];
+    emojiData.forEach((entry, order) => {
+      let rank = 4;
+      if (entry.codes.includes(query)) rank = 0;
+      else if (entry.codes.some((c) => c.startsWith(query))) rank = 1;
+      else if (entry.words.some((w) => w.startsWith(query))) rank = 2;
+      else if (entry.codes.some((c) => c.includes(query))) rank = 3;
+      if ((rank === 1 || rank === 2) && EMOJI_LIST.includes(entry.emoji)) rank = 0.5;
+      if (rank < 4) hits.push({ entry, rank, order });
+    });
+    return hits
+      .sort((a, b) => a.rank - b.rank || a.order - b.order)
+      .slice(0, 8)
+      .map((h) => h.entry);
+  }
+
+  // Liefert true, wenn an der Cursorposition gerade ein ":"-Kürzel steht.
+  function handleEmojiInput(textarea, rerun) {
+    const match = findEmojiQuery(textarea);
+    const dismissed = textarea._emojiDismissedAt;
+    if (dismissed != null && textarea.value[dismissed] !== ':') textarea._emojiDismissedAt = null;
+    if (!match || match.query.length === 1 || textarea._emojiDismissedAt === match.atIndex) return false;
+    if (!emojiData) {
+      loadEmojiData().then(() => {
+        if (emojiData && document.activeElement === textarea) rerun();
+      });
+      return false;
+    }
+    if (match.closed) {
+      // ":fire:" vollständig getippt: direkt ersetzen.
+      const exact = match.query && emojiData.find((d) => d.codes.includes(match.query));
+      if (!exact) return false;
+      const caret = textarea.selectionStart;
+      textarea.value = textarea.value.slice(0, match.atIndex) + exact.emoji + textarea.value.slice(caret);
+      const pos = match.atIndex + exact.emoji.length;
+      textarea.setSelectionRange(pos, pos);
+      closeMentionDropdown();
+      return true;
+    }
+    const items = searchEmojis(match.query).map((d) => ({
+      label: `${d.emoji}  :${d.codes.find((c) => match.query && c.startsWith(match.query)) || d.codes[0]}:`,
+      insertion: `${d.emoji} `,
+    }));
+    if (items.length === 0) return false;
+    renderMentionDropdown(textarea, match.atIndex, items, 'emoji');
+    return true;
+  }
+
   function closeMentionDropdown() {
     if (mentionDropdownEl) mentionDropdownEl.classList.add('hidden');
     mentionDropdownState = null;
@@ -1680,11 +1775,20 @@
       });
       el.appendChild(opt);
     });
+    // Im echten Vollbild ist nur sichtbar, was im Vollbild-Element liegt.
+    const host = document.fullscreenElement || document.body;
+    if (el.parentElement !== host) host.appendChild(el);
     const rect = textarea.getBoundingClientRect();
-    el.style.left = `${Math.round(rect.left)}px`;
-    el.style.top = `${Math.round(rect.bottom + 4)}px`;
     el.style.width = `${Math.round(Math.min(Math.max(rect.width, 220), 360))}px`;
+    el.style.left = `${Math.round(rect.left)}px`;
     el.classList.remove('hidden');
+    // Unter dem Feld, außer dort ist kein Platz (Vollbild, Handytastatur).
+    const viewportBottom = window.visualViewport
+      ? window.visualViewport.offsetTop + window.visualViewport.height
+      : window.innerHeight;
+    const fitsBelow = rect.bottom + 4 + el.offsetHeight <= viewportBottom;
+    const above = rect.top - 4 - el.offsetHeight;
+    el.style.top = `${Math.round(fitsBelow || above < 0 ? rect.bottom + 4 : above)}px`;
     mentionDropdownState = { textarea, atIndex, items, activeIndex: 0, kind };
     updateMentionActiveOption();
   }
@@ -1786,6 +1890,7 @@
     function handleInput() {
       const dismissed = textarea._timestampDismissedAt;
       if (dismissed != null && textarea.value[dismissed] !== '#') textarea._timestampDismissedAt = null;
+      if (handleEmojiInput(textarea, handleInput)) return;
       const match = findMentionQuery(textarea);
       if (!match) {
         if (!handleTimestampInput()) closeMentionDropdown();
@@ -1834,6 +1939,8 @@
           mentionDropdownState.activeIndex =
             (mentionDropdownState.activeIndex - 1 + items.length) % items.length;
           updateMentionActiveOption();
+        } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          closeMentionDropdown(); // Strg+Enter sendet weiterhin ab
         } else if (e.key === 'Enter' || e.key === 'Tab') {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -1842,6 +1949,7 @@
           e.preventDefault();
           e.stopImmediatePropagation();
           if (mentionDropdownState.kind === 'timestamp') textarea._timestampDismissedAt = mentionDropdownState.atIndex;
+          if (mentionDropdownState.kind === 'emoji') textarea._emojiDismissedAt = mentionDropdownState.atIndex;
           closeMentionDropdown();
         }
       },
@@ -2235,7 +2343,7 @@
       sortOrder = order;
       localStorage.setItem(SORT_ORDER_KEY, sortOrder);
       updateSortUI();
-      renderComments();
+      renderComments({ userAction: true });
     }
 
     sortToggle.addEventListener('change', () => setSortOrder(sortToggle.checked ? 'desc' : 'asc'));
@@ -2294,11 +2402,52 @@
     buildReadFilterControl(readFilterEl, readFilter, (value) => {
       readFilter = value;
       localStorage.setItem(READ_FILTER_KEY, value);
-      renderComments();
+      renderComments({ userAction: true });
     });
 
     function onReadToggled() {
+      updateGroupReadPills();
       if (readFilter !== 'all') renderComments();
+    }
+
+    // Alle ungelesenen Kommentare und Antworten zu einem Playlist-Eintrag.
+    // Antworten zählen zum Eintrag ihres Ausgangskommentars.
+    function unreadCommentsOfItem(itemId) {
+      if (!authorName) return [];
+      const rootIds = new Set(comments.filter((c) => c.parent_id === null && c.item_id === itemId).map((c) => c.id));
+      return comments.filter((c) => rootIds.has(c.parent_id ?? c.id) && !isCommentRead(c, authorName));
+    }
+
+    function updateGroupReadPills() {
+      commentList.querySelectorAll('.comment-group-row').forEach((row) => {
+        const pill = row.querySelector('.group-read-pill');
+        const unread = unreadCommentsOfItem(Number(row.firstElementChild.dataset.itemId)).length;
+        pill.hidden = unread === 0;
+        row.classList.toggle('has-unread', unread > 0);
+      });
+    }
+
+    async function markItemRead(itemId, pill) {
+      const unread = unreadCommentsOfItem(itemId);
+      pill.disabled = true;
+      try {
+        // Der Server nimmt höchstens 1000 IDs pro Anfrage.
+        for (let i = 0; i < unread.length; i += 1000) {
+          const chunk = unread.slice(i, i + 1000);
+          await apiFetch(`api/streams/${streamId}/comments/read-bulk`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...accessHeaders() },
+            body: JSON.stringify({ author_name: authorName, comment_ids: chunk.map((c) => c.id) }),
+          });
+          chunk.forEach((c) => (c.read = true));
+        }
+      } catch (err) {
+        console.error('Gelesen-Status konnte nicht gespeichert werden:', err);
+        alert('Gelesen-Status konnte nicht gespeichert werden: ' + err.message);
+      }
+      pill.disabled = false;
+      commentList.querySelectorAll('[data-id]').forEach((el) => el.refreshReadState?.());
+      onReadToggled();
     }
 
     // ---------- Anzeigename: einmalig per Modal abfragen ----------
@@ -2916,6 +3065,26 @@
 
     // ---------- Embed-Sichtbarkeit ----------
 
+    // Instagram (9:16): "Vorheriges"/"Nächstes" wandern links und rechts neben
+    // das Embed, damit es mehr Höhe bekommt; sonst stehen sie wie gewohnt in
+    // der Steuerleiste. Die Buttons werden nur verschoben, ihre Listener und
+    // der disabled-Zustand bleiben erhalten.
+    function placeItemNavButtons(beside) {
+      const frame = document.querySelector('.embed-frame');
+      const toolbar = document.querySelector('.transport-toolbar');
+      if (!frame || !toolbar || beside === frame.classList.contains('has-side-nav')) return;
+      frame.classList.toggle('has-side-nav', beside);
+      prevItemBtn.classList.toggle('side-nav', beside);
+      nextItemBtn.classList.toggle('side-nav', beside);
+      if (beside) {
+        frame.prepend(prevItemBtn);
+        frame.append(nextItemBtn);
+      } else {
+        toolbar.prepend(prevItemBtn);
+        toolbar.querySelector('[data-seek="5"]').after(nextItemBtn);
+      }
+    }
+
     function showEmbedFor(provider) {
       // Neues Item bzw. neuer Provider: alter Abspielfehler gilt nicht mehr.
       hidePlayerError();
@@ -2928,6 +3097,7 @@
       // reagieren kann (siehe .player-wrap:fullscreen[data-provider="ard"] in
       // style.css – blendet dort .mix-now-playing aus).
       if (playerWrap) playerWrap.dataset.provider = provider || '';
+      placeItemNavButtons(provider === 'instagram');
       // Wechsel ARD ↔ iframe-Provider mitten im Vollbild: schwebende Leiste
       // passend an- bzw. abschalten.
       if (getFullscreenElement()) updateFsOverlay();
@@ -4029,6 +4199,9 @@
         const isActive = enoughItems && activeItemId != null && !!c && c.item_id === activeItemId;
         el.classList.toggle('active-item-comment', isActive);
       });
+      commentList.querySelectorAll('.comment-group-header').forEach((el) => {
+        el.classList.toggle('active-item-group', enoughItems && Number(el.dataset.itemId) === activeItemId);
+      });
     }
 
     function updatePlaylistPosition() {
@@ -5090,9 +5263,31 @@
     });
     commentFormObserver.observe(commentList, { subtree: true, attributes: true, attributeFilter: ['class'] });
 
-    function renderComments() {
+    // Für Filter-/Sortierwechsel: Leere Antwortfelder werden geschlossen.
+    // Karten mit angefangener Antwort oder offener Bearbeitung liefert die
+    // Funktion zurück, damit renderComments sie samt Eingabe übernimmt.
+    function takeCardsWithDrafts() {
+      commentList.querySelectorAll('.reply-form:not(.hidden)').forEach((form) => {
+        const hasText = form.querySelector('.reply-body').value.trim() !== '';
+        const hasImage = !!form.querySelector('.image-attach-preview-wrap:not(.hidden)');
+        if (!hasText && !hasImage) form.classList.add('hidden');
+      });
+      const cards = new Map();
+      commentList.querySelectorAll('.comment[data-id]').forEach((card) => {
+        if (card.querySelector('.reply-form:not(.hidden), .edit-form:not(.hidden)')) {
+          cards.set(Number(card.dataset.id), card);
+        }
+      });
+      return cards;
+    }
+
+    // userAction: vom Nutzer ausgelöst (Filter, Sortierung) und deshalb auch
+    // bei offenem Formular sofort ausgeführt.
+    function renderComments({ userAction = false } = {}) {
+      const keptCards = userAction ? takeCardsWithDrafts() : new Map();
       const anyFormOpen =
-        commentList.querySelector('.reply-form:not(.hidden)') || commentList.querySelector('.edit-form:not(.hidden)');
+        !userAction &&
+        (commentList.querySelector('.reply-form:not(.hidden)') || commentList.querySelector('.edit-form:not(.hidden)'));
       if (anyFormOpen) {
         // Nicht verwerfen, sondern nachholen, sobald das Formular zu ist
         // (siehe commentFormObserver) – sonst bliebe z. B. eine gerade
@@ -5101,7 +5296,8 @@
         commentsRenderDeferred = true;
         return;
       }
-      commentsRenderDeferred = false;
+      // Übernommene Karten sind veraltet: nach dem Schließen neu aufbauen.
+      commentsRenderDeferred = keptCards.size > 0;
 
       const allTopLevel = comments.filter((c) => c.parent_id === null);
       const byParent = {};
@@ -5114,6 +5310,7 @@
       // bleiben, sobald mindestens eine Antwort (Child-Kommentar) ungelesen
       // ist – auch wenn der Top-Level-Kommentar selbst bereits gelesen wurde.
       const filtered = allTopLevel.filter((c) => {
+        if (keptCards.has(c.id)) return true;
         if (matchesReadFilter(c, authorName, readFilter)) return true;
         if (readFilter === 'unread') {
           const replies = byParent[c.id] || [];
@@ -5160,6 +5357,7 @@
           const header = document.createElement('button');
           header.type = 'button';
           header.className = 'comment-group-header';
+          header.dataset.itemId = String(itemId);
           header.disabled = !item;
           header.innerHTML = `<span class="comment-group-icon"></span><span class="comment-group-title"></span>`;
           header.querySelector('.comment-group-icon').innerHTML = playlistItemIconSvg(item ? item.provider : null);
@@ -5170,12 +5368,27 @@
               if (idx !== -1) loadItemIntoPlayer(idx, true);
             });
           }
-          commentList.appendChild(header);
+          // Pille rechts in der Titelleiste (eigener Button, da Buttons
+          // nicht verschachtelt werden dürfen).
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'unread-dot group-read-pill';
+          pill.title = 'Alle Kommentare zu diesem Titel als gelesen markieren';
+          pill.setAttribute('aria-label', pill.title);
+          pill.addEventListener('click', () => markItemRead(itemId, pill));
+          const row = document.createElement('div');
+          row.className = 'comment-group-row';
+          row.append(header, pill);
+          commentList.appendChild(row);
         }
 
         const groupEl = document.createElement('div');
         groupEl.className = 'comment-group';
         groupComments.forEach((c) => {
+          if (keptCards.has(c.id)) {
+            groupEl.appendChild(keptCards.get(c.id));
+            return;
+          }
           const el = buildMixCommentElement(c);
           groupEl.appendChild(el);
           const repliesEl = el.querySelector('.replies');
@@ -5186,6 +5399,7 @@
         commentList.appendChild(groupEl);
       });
       highlightActiveItemComments();
+      updateGroupReadPills();
     }
 
     // ---------- Init ----------
