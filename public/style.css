@@ -2476,8 +2476,28 @@ button[data-testid="play-pause-button"] {
   cursor: pointer;
 }
 
-.comment-group-header:first-child {
+.comment-group-row {
+  position: relative;
+  margin: 18px 0 8px;
+}
+
+.comment-group-row:first-child {
   margin-top: 0;
+}
+
+.comment-group-row .comment-group-header {
+  margin: 0;
+}
+
+.comment-group-row.has-unread .comment-group-header {
+  padding-right: 72px;
+}
+
+/* Zwei Klassen, damit position/top nicht von .unread-dot überschrieben werden. */
+.unread-dot.group-read-pill {
+  position: absolute;
+  top: calc(50% - 6px);
+  right: 46px;
 }
 
 .comment-group-header:hover:not(:disabled) {
@@ -3432,11 +3452,18 @@ button[data-testid="play-pause-button"] {
     position: relative;
   }
 
+  /* Deutlich links von Ungelesen-Pille und ⋯ (beide oben rechts), sonst
+     stoßen sie bei einzeiligen Antworten aneinander. Der Text hält den
+     Platz frei. */
   .reply > .reactions-row:not(:has(.reaction-pill)) {
     position: absolute;
-    right: 10px;
+    right: 100px;
     bottom: 8px;
     margin: 0;
+  }
+
+  .reply:has(> .reactions-row:not(:has(.reaction-pill))) > .comment-body {
+    padding-right: 140px;
   }
 }
 

@@ -506,6 +506,10 @@
       onToggle?.();
     }
 
+    // Für die Sammel-Markierung pro Titel (siehe markItemRead), damit Punkt
+    // und Menütext auch ohne Neuaufbau der Liste nachgezogen werden.
+    el.refreshReadState = refresh;
+
     if (!isOwn) {
       dot.addEventListener('click', toggle);
       menuItem.addEventListener('click', toggle);
@@ -2298,7 +2302,48 @@
     });
 
     function onReadToggled() {
+      updateGroupReadPills();
       if (readFilter !== 'all') renderComments();
+    }
+
+    // Alle ungelesenen Kommentare und Antworten zu einem Playlist-Eintrag.
+    // Antworten zählen zum Eintrag ihres Ausgangskommentars.
+    function unreadCommentsOfItem(itemId) {
+      if (!authorName) return [];
+      const rootIds = new Set(comments.filter((c) => c.parent_id === null && c.item_id === itemId).map((c) => c.id));
+      return comments.filter((c) => rootIds.has(c.parent_id ?? c.id) && !isCommentRead(c, authorName));
+    }
+
+    function updateGroupReadPills() {
+      commentList.querySelectorAll('.comment-group-row').forEach((row) => {
+        const pill = row.querySelector('.group-read-pill');
+        const unread = unreadCommentsOfItem(Number(row.firstElementChild.dataset.itemId)).length;
+        pill.hidden = unread === 0;
+        row.classList.toggle('has-unread', unread > 0);
+      });
+    }
+
+    async function markItemRead(itemId, pill) {
+      const unread = unreadCommentsOfItem(itemId);
+      pill.disabled = true;
+      try {
+        // Der Server nimmt höchstens 1000 IDs pro Anfrage.
+        for (let i = 0; i < unread.length; i += 1000) {
+          const chunk = unread.slice(i, i + 1000);
+          await apiFetch(`api/streams/${streamId}/comments/read-bulk`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...accessHeaders() },
+            body: JSON.stringify({ author_name: authorName, comment_ids: chunk.map((c) => c.id) }),
+          });
+          chunk.forEach((c) => (c.read = true));
+        }
+      } catch (err) {
+        console.error('Gelesen-Status konnte nicht gespeichert werden:', err);
+        alert('Gelesen-Status konnte nicht gespeichert werden: ' + err.message);
+      }
+      pill.disabled = false;
+      commentList.querySelectorAll('[data-id]').forEach((el) => el.refreshReadState?.());
+      onReadToggled();
     }
 
     // ---------- Anzeigename: einmalig per Modal abfragen ----------
@@ -5195,7 +5240,18 @@
               if (idx !== -1) loadItemIntoPlayer(idx, true);
             });
           }
-          commentList.appendChild(header);
+          // Pille rechts in der Titelleiste (eigener Button, da Buttons
+          // nicht verschachtelt werden dürfen).
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'unread-dot group-read-pill';
+          pill.title = 'Alle Kommentare zu diesem Titel als gelesen markieren';
+          pill.setAttribute('aria-label', pill.title);
+          pill.addEventListener('click', () => markItemRead(itemId, pill));
+          const row = document.createElement('div');
+          row.className = 'comment-group-row';
+          row.append(header, pill);
+          commentList.appendChild(row);
         }
 
         const groupEl = document.createElement('div');
@@ -5211,6 +5267,7 @@
         commentList.appendChild(groupEl);
       });
       highlightActiveItemComments();
+      updateGroupReadPills();
     }
 
     // ---------- Init ----------

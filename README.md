@@ -99,8 +99,10 @@ bestehendes Volume wird also weiterverwendet. Vor dem ersten
    derselbe Name verwendet wird; Kehrseite wie überall sonst im Projekt: wer
    denselben Namen wie jemand anderes wählt, sieht auch dessen Gelesen-Status.
    Eigene Kommentare gelten automatisch als gelesen. Ungelesene Kommentare
-   tragen einen blauen Punkt im Kopf (Klick markiert als gelesen); Bearbeiten,
-   Löschen und das Umschalten des Gelesen-Status liegen im ⋯-Menü der Karte.
+   tragen eine Pille in der eigenen Farbe im Kopf (Klick markiert als gelesen).
+   Bei mehreren Playlist-Einträgen markiert die Pille in der Titelleiste alle
+   Kommentare und Antworten zu diesem Titel auf einmal. Bearbeiten, Löschen und
+   das Umschalten des Gelesen-Status liegen im ⋯-Menü der Karte.
 
 ## Zeitleiste und Farben
 
