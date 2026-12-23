@@ -104,6 +104,10 @@ bestehendes Volume wird also weiterverwendet. Vor dem ersten
    Kommentare und Antworten zu diesem Titel auf einmal. Bearbeiten, Löschen und
    das Umschalten des Gelesen-Status liegen im ⋯-Menü der Karte.
 
+In allen Kommentarfeldern schlägt `:` passende Emojis vor (Pfeiltasten, Enter
+oder Tab übernimmt, Esc schließt). Gesucht wird nach Shortcodes wie in Slack
+und nach deutschen Begriffen; ein vollständiges `:fire:` wird direkt ersetzt.
+
 ## Zeitleiste und Farben
 
 Die Zeitleiste unter dem Player zeigt alle Kommentare des aktuellen Elements

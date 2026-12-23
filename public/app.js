@@ -1619,6 +1619,97 @@
     return mentionDropdownEl;
   }
 
+  // ---------- ":"-Emoji-Vorschläge (wie in Slack/Telegram) ----------
+  //
+  // Nutzt dasselbe Dropdown wie die @-Mentions. Die Daten (Shortcodes und
+  // deutsche Stichwörter) werden erst beim ersten ":" nachgeladen.
+
+  const EMOJI_FAVORITES = ['😂', '👍', '❤️', '🔥', '😊', '🤔', '🎉', '👀'];
+  let emojiData = null; // [{ emoji, codes: [], words: [] }]
+  let emojiDataPromise = null;
+
+  function loadEmojiData() {
+    if (!emojiDataPromise) {
+      emojiDataPromise = fetch('emoji-data.json')
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then((rows) => {
+          emojiData = rows.map(([emoji, codes, words]) => ({ emoji, codes: codes.split(' '), words: words.split(' ') }));
+        })
+        .catch((err) => {
+          console.warn('Emoji-Liste konnte nicht geladen werden:', err);
+          emojiDataPromise = null; // beim nächsten ":" erneut versuchen
+        });
+    }
+    return emojiDataPromise;
+  }
+
+  // Wie findMentionQuery, aber für ":". Ein einzelnes Zeichen nach dem
+  // Doppelpunkt öffnet nichts, damit Smileys wie ":D" tippbar bleiben.
+  function findEmojiQuery(textarea) {
+    const caret = textarea.selectionStart ?? textarea.value.length;
+    const match = textarea.value.slice(0, caret).match(/(^|[\s(]):([\p{L}\p{N}_+-]*)(:?)$/u);
+    if (!match) return null;
+    const [, lead, query, closing] = match;
+    return { atIndex: match.index + lead.length, query: query.toLowerCase(), closed: closing === ':' };
+  }
+
+  // Rangfolge: exakter Shortcode, dann Treffer aus der Schnellauswahl
+  // (EMOJI_LIST, damit z. B. ":herz" mit ❤️ beginnt), Shortcode-Anfang,
+  // Stichwort-Anfang, Treffer mitten im Shortcode. Bei Gleichstand gilt die
+  // Unicode-Reihenfolge.
+  function searchEmojis(query) {
+    if (!query) return EMOJI_FAVORITES.map((e) => emojiData.find((d) => d.emoji === e)).filter(Boolean);
+    const hits = [];
+    emojiData.forEach((entry, order) => {
+      let rank = 4;
+      if (entry.codes.includes(query)) rank = 0;
+      else if (entry.codes.some((c) => c.startsWith(query))) rank = 1;
+      else if (entry.words.some((w) => w.startsWith(query))) rank = 2;
+      else if (entry.codes.some((c) => c.includes(query))) rank = 3;
+      if ((rank === 1 || rank === 2) && EMOJI_LIST.includes(entry.emoji)) rank = 0.5;
+      if (rank < 4) hits.push({ entry, rank, order });
+    });
+    return hits
+      .sort((a, b) => a.rank - b.rank || a.order - b.order)
+      .slice(0, 8)
+      .map((h) => h.entry);
+  }
+
+  // Liefert true, wenn an der Cursorposition gerade ein ":"-Kürzel steht.
+  function handleEmojiInput(textarea, rerun) {
+    const match = findEmojiQuery(textarea);
+    const dismissed = textarea._emojiDismissedAt;
+    if (dismissed != null && textarea.value[dismissed] !== ':') textarea._emojiDismissedAt = null;
+    if (!match || match.query.length === 1 || textarea._emojiDismissedAt === match.atIndex) return false;
+    if (!emojiData) {
+      loadEmojiData().then(() => {
+        if (emojiData && document.activeElement === textarea) rerun();
+      });
+      return false;
+    }
+    if (match.closed) {
+      // ":fire:" vollständig getippt: direkt ersetzen.
+      const exact = match.query && emojiData.find((d) => d.codes.includes(match.query));
+      if (!exact) return false;
+      const caret = textarea.selectionStart;
+      textarea.value = textarea.value.slice(0, match.atIndex) + exact.emoji + textarea.value.slice(caret);
+      const pos = match.atIndex + exact.emoji.length;
+      textarea.setSelectionRange(pos, pos);
+      closeMentionDropdown();
+      return true;
+    }
+    const items = searchEmojis(match.query).map((d) => ({
+      label: `${d.emoji}  :${d.codes.find((c) => match.query && c.startsWith(match.query)) || d.codes[0]}:`,
+      insertion: `${d.emoji} `,
+    }));
+    if (items.length === 0) return false;
+    renderMentionDropdown(textarea, match.atIndex, items, 'emoji');
+    return true;
+  }
+
   function closeMentionDropdown() {
     if (mentionDropdownEl) mentionDropdownEl.classList.add('hidden');
     mentionDropdownState = null;
@@ -1684,11 +1775,20 @@
       });
       el.appendChild(opt);
     });
+    // Im echten Vollbild ist nur sichtbar, was im Vollbild-Element liegt.
+    const host = document.fullscreenElement || document.body;
+    if (el.parentElement !== host) host.appendChild(el);
     const rect = textarea.getBoundingClientRect();
-    el.style.left = `${Math.round(rect.left)}px`;
-    el.style.top = `${Math.round(rect.bottom + 4)}px`;
     el.style.width = `${Math.round(Math.min(Math.max(rect.width, 220), 360))}px`;
+    el.style.left = `${Math.round(rect.left)}px`;
     el.classList.remove('hidden');
+    // Unter dem Feld, außer dort ist kein Platz (Vollbild, Handytastatur).
+    const viewportBottom = window.visualViewport
+      ? window.visualViewport.offsetTop + window.visualViewport.height
+      : window.innerHeight;
+    const fitsBelow = rect.bottom + 4 + el.offsetHeight <= viewportBottom;
+    const above = rect.top - 4 - el.offsetHeight;
+    el.style.top = `${Math.round(fitsBelow || above < 0 ? rect.bottom + 4 : above)}px`;
     mentionDropdownState = { textarea, atIndex, items, activeIndex: 0, kind };
     updateMentionActiveOption();
   }
@@ -1790,6 +1890,7 @@
     function handleInput() {
       const dismissed = textarea._timestampDismissedAt;
       if (dismissed != null && textarea.value[dismissed] !== '#') textarea._timestampDismissedAt = null;
+      if (handleEmojiInput(textarea, handleInput)) return;
       const match = findMentionQuery(textarea);
       if (!match) {
         if (!handleTimestampInput()) closeMentionDropdown();
@@ -1838,6 +1939,8 @@
           mentionDropdownState.activeIndex =
             (mentionDropdownState.activeIndex - 1 + items.length) % items.length;
           updateMentionActiveOption();
+        } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          closeMentionDropdown(); // Strg+Enter sendet weiterhin ab
         } else if (e.key === 'Enter' || e.key === 'Tab') {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -1846,6 +1949,7 @@
           e.preventDefault();
           e.stopImmediatePropagation();
           if (mentionDropdownState.kind === 'timestamp') textarea._timestampDismissedAt = mentionDropdownState.atIndex;
+          if (mentionDropdownState.kind === 'emoji') textarea._emojiDismissedAt = mentionDropdownState.atIndex;
           closeMentionDropdown();
         }
       },
