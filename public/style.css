@@ -745,16 +745,6 @@ video {
   transition: background-color 0.3s ease;
 }
 
-/* Dauerhaftes Hervorheben von Kommentaren, die zum gerade aktiven
-   Playlist-Eintrag gehören (siehe highlightActiveItemComments in app.js) –
-   bewusst dezent im dunklen Theme (leicht aufgehellte Fläche + Akzent-
-   Umrandung) statt einer hellen Karte, die aus dem Theme herausfällt. */
-.comment.active-item-comment {
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface-alt));
-  outline: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  outline-offset: 0;
-}
-
 .marker-bar {
   position: relative;
   height: 18px;
@@ -1674,13 +1664,21 @@ video {
 
 /* Ungelesen-Punkt im Kartenkopf (Klick = als gelesen markieren). */
 .unread-dot {
-  width: 10px;
-  height: 10px;
+  position: relative;
+  width: 28px;
+  height: 12px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
   flex-shrink: 0;
+}
+
+/* Trefferfläche größer als die sichtbare Pille. */
+.unread-dot::after {
+  content: '';
+  position: absolute;
+  inset: -10px -6px;
 }
 
 .unread-dot:hover {
@@ -3592,14 +3590,21 @@ a.playlist-item-link .provider-icon {
 
 /* Hauptaktion: heller Knopf, damit er sich von Play abhebt. */
 #comment-here-btn {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--accent);
+  color: var(--accent-ink);
   min-height: 46px;
   font-weight: 700;
 }
 
 #comment-here-btn:hover {
-  background: #fff;
+  background: var(--accent-hover);
+}
+
+/* 💬 in der mobilen Steuerleiste (nicht in der Vollbild-Glasleiste). */
+.player-wrap:not(.fs-overlay) .mobile-comment-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .comment-compose-card {
@@ -3685,9 +3690,21 @@ a.playlist-item-link .provider-icon {
   color: var(--text) !important;
 }
 
-.comment.active-item-comment {
-  background: var(--surface);
-  outline: none;
+/* Kommentare zum laufenden Playlist-Element in der eigenen Farbe hinterlegt
+   (ab zwei Elementen, siehe highlightActiveItemComments). Beim Sprung zu
+   einem Zeitpunkt hat die Autorfarbe (.timecode-highlight) Vorrang. */
+.comment.active-item-comment:not(.timecode-highlight) {
+  background: color-mix(in srgb, var(--accent) 17%, var(--surface));
+  outline: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.comment-group-header.active-item-group {
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface));
+  color: var(--text);
+}
+
+.comment-group-header.active-item-group .provider-icon {
+  color: var(--text);
 }
 
 .timecode-link {
@@ -4000,4 +4017,68 @@ a.playlist-item-link .provider-icon {
 .playlist-item-provider-link:hover,
 .playlist-item-provider-link:focus-visible {
   color: var(--text);
+}
+
+/* ---------- Instagram: Vor/Zurück seitlich vom Embed ---------- */
+.embed-frame.has-side-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.has-side-nav #instagram-embed {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: max(80vh, calc(100vh - 140px));
+}
+
+.side-nav {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 120px;
+  min-width: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-alt);
+  color: var(--text);
+  border-radius: 999px;
+}
+
+.side-nav:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.side-nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Ein hohes Embed darf beim Scrollen nicht oben kleben bleiben, sonst
+   verdeckt es die Kommentare. */
+.theater-player .player-wrap[data-provider="instagram"] {
+  position: static;
+}
+
+@media (max-width: 600px) {
+  /* Bis an den Bildschirmrand: Instagram braucht mindestens 326px Breite. */
+  .embed-frame.has-side-nav {
+    gap: 0;
+    margin: 0 -35px;
+  }
+
+  .has-side-nav #instagram-embed {
+    max-height: max(80vh, calc(100vh - 110px));
+  }
+
+  .has-side-nav #instagram-embed iframe {
+    min-width: 0 !important;
+  }
+
+  .side-nav {
+    flex-basis: 32px;
+    width: 32px;
+    height: 96px;
+  }
 }

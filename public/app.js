@@ -2916,6 +2916,26 @@
 
     // ---------- Embed-Sichtbarkeit ----------
 
+    // Instagram (9:16): "Vorheriges"/"Nächstes" wandern links und rechts neben
+    // das Embed, damit es mehr Höhe bekommt; sonst stehen sie wie gewohnt in
+    // der Steuerleiste. Die Buttons werden nur verschoben, ihre Listener und
+    // der disabled-Zustand bleiben erhalten.
+    function placeItemNavButtons(beside) {
+      const frame = document.querySelector('.embed-frame');
+      const toolbar = document.querySelector('.transport-toolbar');
+      if (!frame || !toolbar || beside === frame.classList.contains('has-side-nav')) return;
+      frame.classList.toggle('has-side-nav', beside);
+      prevItemBtn.classList.toggle('side-nav', beside);
+      nextItemBtn.classList.toggle('side-nav', beside);
+      if (beside) {
+        frame.prepend(prevItemBtn);
+        frame.append(nextItemBtn);
+      } else {
+        toolbar.prepend(prevItemBtn);
+        toolbar.querySelector('[data-seek="5"]').after(nextItemBtn);
+      }
+    }
+
     function showEmbedFor(provider) {
       // Neues Item bzw. neuer Provider: alter Abspielfehler gilt nicht mehr.
       hidePlayerError();
@@ -2928,6 +2948,7 @@
       // reagieren kann (siehe .player-wrap:fullscreen[data-provider="ard"] in
       // style.css – blendet dort .mix-now-playing aus).
       if (playerWrap) playerWrap.dataset.provider = provider || '';
+      placeItemNavButtons(provider === 'instagram');
       // Wechsel ARD ↔ iframe-Provider mitten im Vollbild: schwebende Leiste
       // passend an- bzw. abschalten.
       if (getFullscreenElement()) updateFsOverlay();
@@ -4028,6 +4049,9 @@
         const c = comments.find((cm) => String(cm.id) === el.dataset.id);
         const isActive = enoughItems && activeItemId != null && !!c && c.item_id === activeItemId;
         el.classList.toggle('active-item-comment', isActive);
+      });
+      commentList.querySelectorAll('.comment-group-header').forEach((el) => {
+        el.classList.toggle('active-item-group', enoughItems && Number(el.dataset.itemId) === activeItemId);
       });
     }
 
@@ -5160,6 +5184,7 @@
           const header = document.createElement('button');
           header.type = 'button';
           header.className = 'comment-group-header';
+          header.dataset.itemId = String(itemId);
           header.disabled = !item;
           header.innerHTML = `<span class="comment-group-icon"></span><span class="comment-group-title"></span>`;
           header.querySelector('.comment-group-icon').innerHTML = playlistItemIconSvg(item ? item.provider : null);
