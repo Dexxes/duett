@@ -76,7 +76,8 @@ bestehendes Volume wird also weiterverwendet. Vor dem ersten
    von anderen Betrachtenden mit dem Share-Link, nicht nur vom Admin. Enthält
    eine Playlist mehr als ein Item, werden Kommentare nach Item gruppiert
    angezeigt (Gruppenkopf mit Icon + Titel, Klick springt zum Item); innerhalb
-   einer Gruppe lässt sich per Umschalter zwischen früh/spät zuerst sortieren.
+   einer Gruppe stehen sie in zeitlicher Reihenfolge. Bei sehr vielen Kommentaren
+   werden sie beim Scrollen nach und nach aufgebaut.
 4. Neue Kommentare anderer Nutzer:innen erscheinen automatisch (Polling alle 10 s).
 5. Wer einen Kommentar selbst verfasst hat, kann ihn über "bearbeiten" nachträglich
    ändern oder löschen – die Berechtigung dafür wird allein am aktuell eingestellten

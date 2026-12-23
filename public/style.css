@@ -1243,10 +1243,10 @@ video {
 }
 
 .comment-list-header {
-  display: flex;
+  /* Filter mittig, Überschrift links; die leere dritte Spalte hält die Mitte. */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 14px;
   /* Bleibt beim Scrollen der Kommentarliste sichtbar (Sortierung/Filter
@@ -1319,6 +1319,7 @@ video {
 }
 
 .read-filter {
+  grid-column: 2;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -4107,5 +4108,40 @@ a.playlist-item-link .provider-icon {
     flex-basis: 32px;
     width: 32px;
     height: 96px;
+  }
+}
+
+/* ---------- Ladeanzeige der Kommentare ---------- */
+
+.comment-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 20px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.comment-loading::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: comment-spin 0.8s linear infinite;
+}
+
+@keyframes comment-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comment-loading::before {
+    animation: none;
   }
 }
