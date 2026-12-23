@@ -803,8 +803,18 @@
       // ignore
     }
     if (!res.ok) {
-      const err = new Error((data && data.error) || `Fehler (${res.status})`);
+      // Ohne JSON-Fehlerobjekt stammt die Antwort nicht von Duett selbst,
+      // sondern z. B. vom vorgeschalteten Reverse-Proxy (der etwa PATCH/PUT/
+      // DELETE sperrt). err.fromApp erlaubt Aufrufern, App-eigene Fehler
+      // (z. B. 403 "Kein Bearbeitungsrecht") davon zu unterscheiden.
+      const fromApp = !!(data && data.error);
+      const err = new Error(
+        fromApp
+          ? data.error
+          : `Anfrage vom Server abgelehnt (HTTP ${res.status}, ${options?.method || 'GET'}) – evtl. Reverse-Proxy-Konfiguration prüfen`
+      );
       err.status = res.status;
+      err.fromApp = fromApp;
       throw err;
     }
     return data;
@@ -4906,7 +4916,7 @@
         try {
           await submitMixEdit(commentId, newBody, newImage, closeEdit);
         } catch (err) {
-          if (err.status === 403) {
+          if (err.status === 403 && err.fromApp) {
             closeEdit();
             el.querySelector(':scope > .comment-head .edit-toggle')?.remove();
             el.querySelector(':scope > .comment-head .delete-btn')?.remove();
