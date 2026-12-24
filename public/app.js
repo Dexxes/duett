@@ -2580,7 +2580,14 @@
       });
     }
     mobileTabs.forEach((btn, i) => {
-      btn.addEventListener('click', () => selectMobileTab(btn.dataset.tab));
+      btn.addEventListener('click', () => {
+        selectMobileTab(btn.dataset.tab);
+        // Handy: weit nach unten gescrollt, beginnt der neue Tab wieder oben.
+        const player = document.querySelector('.player-wrap');
+        if (document.body.classList.contains('phone-shell') && window.scrollY > player.parentElement.parentElement.offsetTop) {
+          window.scrollTo(0, player.parentElement.parentElement.offsetTop);
+        }
+      });
       btn.addEventListener('keydown', (e) => {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         e.preventDefault();
@@ -2883,6 +2890,7 @@
     function updatePosDisplay() {
       posDisplay.textContent = `${formatTime(currentPositionSec)} / ${formatTime(currentDurationSec)}`;
       updateCommentButtonLabel();
+      updatePhoneTimes();
       if (currentDurationSec && isFinite(currentDurationSec) && currentDurationSec > 0) {
         const pct = (currentPositionSec / currentDurationSec) * 100;
         markerBar.style.setProperty('--playhead', pct + '%');
@@ -2905,6 +2913,15 @@
       label.textContent = known
         ? `Kommentar bei ${formatTime(currentPositionSec)}`
         : 'Kommentar an aktueller Stelle';
+      const short = document.getElementById('mobile-comment-label');
+      if (!short) return;
+      short.textContent = known ? 'Kommentar bei ' : 'Kommentar';
+      if (known) {
+        const time = document.createElement('strong');
+        time.textContent = formatTime(currentPositionSec);
+        short.appendChild(time);
+      }
+      mobileCommentBtn?.setAttribute('aria-label', label.textContent);
     }
 
     // ---------- Mobiler Scrubber: Tippen/Ziehen zum Springen ----------
@@ -3062,10 +3079,84 @@
         frame.prepend(prevItemBtn);
         frame.append(nextItemBtn);
       } else {
+        homeItemNavButtons();
+      }
+    }
+
+    // In der Handy-Ansicht liegen "Vorheriges"/"Nächstes" und das Tempo im
+    // "Mehr"-Bereich, sonst in der Steuerleiste bzw. im Kopf der Karte.
+    function homeItemNavButtons() {
+      const toolbar = document.querySelector('.transport-toolbar');
+      if (document.body.classList.contains('phone-shell')) {
+        const row = advancedPanel.querySelector('.advanced-row');
+        row.prepend(prevItemBtn);
+        row.append(nextItemBtn);
+      } else {
         toolbar.prepend(prevItemBtn);
         toolbar.querySelector('[data-seek="5"]').after(nextItemBtn);
       }
     }
+
+    // ---------- Handy-Ansicht ----------
+    // Bis 600px (außerhalb des Vollbilds) bleiben nur Video und Zeitleiste
+    // oben stehen, die Bedienung liegt fest am unteren Rand (siehe
+    // .phone-shell in style.css). Dafür werden einige Bedienelemente
+    // umgehängt statt doppelt angelegt.
+    const phoneQuery = window.matchMedia('(max-width: 600px)');
+    const moreTimeEl = document.getElementById('more-time');
+    const scoreEndEl = document.getElementById('score-end');
+
+    function updatePhoneTimes() {
+      const provider = playlist[currentIndex]?.provider;
+      const known = currentDurationSec > 0 && isFinite(currentDurationSec) && provider !== 'spotify';
+      const now = known ? formatTime(currentPositionSec) : '⋯';
+      moreTimeEl.textContent = now;
+      scoreEndEl.textContent = known ? formatTime(currentDurationSec) : '';
+      if (phoneQuery.matches) {
+        advancedToggle.setAttribute('aria-label', known ? `Mehr Steuerung, Position ${now}` : 'Mehr Steuerung');
+      } else {
+        advancedToggle.removeAttribute('aria-label');
+      }
+    }
+
+    function applyPhoneLayout() {
+      const phone = phoneQuery.matches && !getFullscreenElement();
+      if (phone === document.body.classList.contains('phone-shell')) return;
+      document.body.classList.toggle('phone-shell', phone);
+      const score = document.getElementById('marker-bar');
+      if (phone) {
+        score.prepend(advancedToggle);
+        score.append(fullscreenBtn);
+        advancedPanel.querySelector('.advanced-row').after(speedSelect);
+      } else {
+        document.querySelector('.transport-toolbar').append(advancedToggle);
+        document.querySelector('.pos-row').append(fullscreenBtn);
+        nowPlayingEl.append(speedSelect);
+      }
+      if (!prevItemBtn.classList.contains('side-nav')) homeItemNavButtons();
+      updatePhoneTimes();
+    }
+
+    // Höhen für CSS: der Player (darunter kleben die Tabs) und die untere
+    // Leiste (so viel Platz braucht das Seitenende).
+    function trackHeight(el, name) {
+      if (!el || typeof ResizeObserver !== 'function') return;
+      new ResizeObserver(() => {
+        document.documentElement.style.setProperty(name, `${el.offsetHeight}px`);
+      }).observe(el);
+    }
+    trackHeight(document.querySelector('.player-wrap'), '--player-h');
+    trackHeight(document.querySelector('.seek-buttons'), '--dock-h');
+
+    // Höhe der Bildschirmtastatur, damit das Kommentarfeld direkt darüber
+    // sitzt (fixierte Elemente lägen sonst dahinter).
+    function updateKeyboardInset() {
+      const vv = window.visualViewport;
+      const inset = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+      document.documentElement.style.setProperty('--kb', `${Math.round(inset)}px`);
+    }
+    window.visualViewport?.addEventListener('resize', updateKeyboardInset);
+    window.visualViewport?.addEventListener('scroll', updateKeyboardInset);
 
     function showEmbedFor(provider) {
       // Neues Item bzw. neuer Provider: alter Abspielfehler gilt nicht mehr.
@@ -3648,6 +3739,12 @@
 
     restartBtn?.addEventListener('click', () => seekCurrentTo(0));
 
+    applyPhoneLayout();
+    phoneQuery.addEventListener('change', applyPhoneLayout);
+    ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange'].forEach((evt) =>
+      document.addEventListener(evt, applyPhoneLayout)
+    );
+
     // ---------- "Mehr"-Aufklapper (mobiles Transport-Panel) ----------
     // Nur auf schmalen Screens sichtbar (siehe .more-toggle/.advanced-panel
     // in style.css) – auf Desktop bleibt der erweiterte Bereich immer offen
@@ -4050,7 +4147,9 @@
         const pct = Math.min(100, (c.timecode_sec / duration) * 100);
         const px = (pct / 100) * width;
         let level = 0;
-        while (level < 2 && lastPx[side][level] != null && px - lastPx[side][level] < SCORE_MIN_GAP_PX) level++;
+        // Handy: eine Reihe je Seite, damit die Zeitleiste flach bleibt.
+        const maxLevel = document.body.classList.contains('phone-shell') ? 0 : 2;
+        while (level < maxLevel && lastPx[side][level] != null && px - lastPx[side][level] < SCORE_MIN_GAP_PX) level++;
         lastPx[side][level] = px;
         return { c, side, pct, px, level };
       });
@@ -4589,7 +4688,11 @@
       commentTimecodeInput.required = !isInstagram;
       commentTimecodeInput.value = isInstagram ? '' : formatTimecodeInput(currentPositionSec);
       commentForm.classList.remove('hidden');
-      commentBodyInput.focus();
+      commentBodyInput.focus({ preventScroll: true });
+      // Handy: Kopfzeile wegscrollen, damit das Video über der Tastatur bleibt.
+      if (document.body.classList.contains('phone-shell') && window.scrollY < playerWrap.offsetTop) {
+        window.scrollTo(0, playerWrap.offsetTop);
+      }
     });
 
     submitOnCtrlEnter(commentBodyInput, commentForm);
