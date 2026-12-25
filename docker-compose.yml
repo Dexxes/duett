@@ -12,6 +12,11 @@ services:
       OVERVIEW_PASSWORD: ${OVERVIEW_PASSWORD:-}
       # Optional: eigenes Secret (sonst wird eines im Volume erzeugt)
       APP_SECRET: ${APP_SECRET:-}
+      # Angaben für die Datenschutzerklärung (/datenschutz)
+      PRIVACY_NAME: ${PRIVACY_NAME:-}
+      PRIVACY_ADDRESS: ${PRIVACY_ADDRESS:-}
+      PRIVACY_EMAIL: ${PRIVACY_EMAIL:-}
+      PRIVACY_LOG_RETENTION: ${PRIVACY_LOG_RETENTION:-}
     volumes:
       # DUETT_DATA in .env setzen, um einen Ordner statt des Volumes zu nutzen,
       # z. B. DUETT_DATA=./volume

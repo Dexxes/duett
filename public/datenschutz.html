@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<base href="__BASE_HREF__">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datenschutz – Duett</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32x32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon-16x16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#17141c">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page page-narrow">
+    <header class="site-header">
+      <div class="site-header-titles">
+        <h1><a href="." class="logo-link">Duett</a></h1>
+        <p class="subtitle">Datenschutzerklärung</p>
+      </div>
+    </header>
+
+    <main class="card legal-text">
+      <h2>1. Verantwortlich</h2>
+      <p>__PRIVACY_NAME__<br>__PRIVACY_ADDRESS__<br>E-Mail: __PRIVACY_EMAIL__</p>
+
+      <h2>2. Kurz zusammengefasst</h2>
+      <p>Duett braucht kein Benutzerkonto und keine E-Mail-Adresse. Duett setzt selbst keine Cookies und nutzt keine Analyse- oder Werbedienste. Gespeichert wird, was du in eine Session einträgst. Zum Abspielen der Inhalte werden allerdings Dienste Dritter eingebunden (Abschnitt 6).</p>
+
+      <h2>3. Daten, die auf unserem Server gespeichert werden</h2>
+      <ul>
+        <li><strong>Sessions:</strong> Titel, Kurzlink bzw. zufällige ID, Erstellungszeitpunkt, ein zufälliger Admin-Schlüssel und, falls vergeben, das Passwort (nur als Hashwert, nicht im Klartext).</li>
+        <li><strong>Playlist:</strong> eingefügte Links sowie Titel, Interpret bzw. Kanal, Dauer, Vorschaubild-Adresse und Zeitpunkt des Hinzufügens.</li>
+        <li><strong>Kommentare und Antworten:</strong> dein frei gewählter Anzeigename, deine Farbe, Text, angehängte Bilder, Zeitstempel im Titel, Zeitpunkt der Erstellung und der letzten Bearbeitung.</li>
+        <li><strong>Reaktionen:</strong> Emoji, Anzeigename und Zeitpunkt.</li>
+        <li><strong>Gelesen-Status:</strong> welcher Anzeigename welchen Kommentar als gelesen markiert hat, und wann.</li>
+        <li><strong>Notizen:</strong> Text sowie pro Zeile Anzeigename und Farbe der Person, die sie zuletzt bearbeitet hat.</li>
+      </ul>
+      <p>Angehängte JPEG-, PNG- und WebP-Bilder werden vor dem Hochladen im Browser neu gespeichert, wodurch Metadaten wie Aufnahmeort oder Kameramodell entfallen. <strong>GIF-Dateien werden unverändert übertragen</strong>, einschließlich eventueller Metadaten.</p>
+      <p><strong>Wer die Daten sehen kann:</strong> alle, die den Link zur Session kennen (bei passwortgeschützten Sessions zusätzlich das Passwort oder den Admin-Link brauchen), sowie die Betreiberin bzw. der Betreiber des Servers. Eine passwortgeschützte Übersicht für den Betrieb kann alle Sessions mit Titel auflisten. Da es keine Anmeldung gibt, kann jede Person mit Zugriff, die denselben Anzeigenamen wählt, deine Kommentare bearbeiten oder löschen und deinen Gelesen-Status sehen. Verwende deshalb keine sensiblen Angaben.</p>
+
+      <h2>4. Verbindungsdaten</h2>
+      <p>Bei jedem Aufruf verarbeitet der Server technisch notwendig deine IP-Adresse und die angefragte Adresse. Zum Schutz vor Missbrauch (Begrenzung der Anfragen, etwa bei Passwort-Versuchen) wird die IP-Adresse kurzzeitig, etwa eine Minute lang, im Arbeitsspeicher gezählt. Sie wird nicht in der Datenbank gespeichert.</p>
+      <p>Der vorgeschaltete Webserver kann Zugriffsprotokolle führen (IP-Adresse, Zeitpunkt, angefragte Adresse einschließlich darin enthaltener Angaben wie Anzeigename oder Admin-Schlüssel, Browserkennung). Speicherdauer dieser Protokolle: __PRIVACY_LOG_RETENTION__.</p>
+
+      <h2>5. Speicherung in deinem Browser</h2>
+      <p>Im lokalen Speicher (localStorage) deines Browsers legt Duett ab:</p>
+      <ul>
+        <li>Anzeigename und Farbe,</li>
+        <li>Sortierung der Playlist und Filter der Kommentare,</li>
+        <li>Zugriffsschlüssel für Sessions oder die Übersicht, deren Passwort du eingegeben hast,</li>
+        <li>ob du den Spotify-Hinweis geschlossen hast und ob Spotify bei dir vollständig abspielt.</li>
+      </ul>
+      <p>Diese Einträge sind für die von dir genutzten Funktionen erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Du kannst sie jederzeit über die Browser-Einstellungen löschen.</p>
+
+      <h2>6. Eingebundene Dienste Dritter</h2>
+      <p>Dein Browser verbindet sich beim Öffnen und Nutzen einer Session direkt mit den folgenden Anbietern. Diese erhalten dabei mindestens deine IP-Adresse und Angaben zu deinem Browser und können eigene Cookies setzen oder auslesen, insbesondere wenn du dort angemeldet bist. Die Verbindung entsteht schon beim Laden der Seite (Player und Vorschaubilder), nicht erst beim Abspielen. Auf die weitere Verarbeitung haben wir keinen Einfluss.</p>
+      <ul>
+        <li><strong>jsDelivr</strong> (Programmbibliothek für die Videowiedergabe, bei jedem Öffnen einer Session): <a href="https://www.jsdelivr.com/terms/privacy-policy" target="_blank" rel="noopener noreferrer">Datenschutzhinweise</a></li>
+        <li><strong>YouTube / Google</strong> (Player, Titelabfrage, Vorschaubilder): <a href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noopener noreferrer">Datenschutzhinweise</a></li>
+        <li><strong>Spotify</strong> (Player, Cover, optionaler Login): <a href="https://www.spotify.com/de/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Datenschutzhinweise</a></li>
+        <li><strong>TikTok</strong> (Player, Vorschaubilder): <a href="https://www.tiktok.com/legal/page/eea/privacy-policy/de" target="_blank" rel="noopener noreferrer">Datenschutzhinweise</a></li>
+        <li><strong>Instagram / Meta</strong> (eingebettete Beiträge): <a href="https://privacycenter.instagram.com/policy" target="_blank" rel="noopener noreferrer">Datenschutzhinweise</a></li>
+        <li><strong>ARD, ZDF, Arte, 3sat oder andere Video-Server</strong> (Abruf der Videodaten direkt vom jeweiligen Server des eingefügten Links)</li>
+      </ul>
+      <p>Einige Anbieter verarbeiten Daten auch außerhalb der EU, etwa in den USA. Grundlage und Garantien dafür beschreiben sie in ihren Datenschutzhinweisen. Links zu anderen Websites in Kommentaren oder in der Playlist führen erst nach deinem Klick dorthin.</p>
+      <p><strong>Abfragen durch unseren Server:</strong> Um Titel und weitere Angaben zu einem eingefügten Link zu ermitteln, fragt unser Server diesen bei Spotify, TikTok, Instagram/Meta, ARD, ZDF, Arte oder 3sat ab. Dabei wird der Link übermittelt, nicht deine IP-Adresse oder dein Name.</p>
+
+      <h2>7. Zwecke und Rechtsgrundlagen</h2>
+      <p>Die Verarbeitung dient dazu, das gemeinsame Anhören, Ansehen und Kommentieren bereitzustellen, das du selbst aufrufst, und den Dienst sicher zu betreiben. Rechtsgrundlage ist unser berechtigtes Interesse daran (Art. 6 Abs. 1 lit. f DSGVO), auch an der Einbindung der Player der genannten Anbieter. Die Angabe von Daten ist freiwillig. Ohne Anzeigenamen kannst du zuschauen, aber nicht kommentieren. Eine automatisierte Entscheidungsfindung oder Profilbildung findet bei uns nicht statt.</p>
+
+      <h2>8. Speicherdauer und Löschung</h2>
+      <p>Die Inhalte einer Session bleiben gespeichert, bis sie gelöscht werden. Eine automatische Löschfrist gibt es nicht.</p>
+      <ul>
+        <li>Eigene Kommentare kannst du selbst löschen. Antworten darauf, Reaktionen und Gelesen-Markierungen werden dabei mitgelöscht.</li>
+        <li>Wer den Admin-Link hat, kann jeden Kommentar oder die ganze Session mit allen Inhalten löschen.</li>
+        <li>Wird nur ein Titel aus der Playlist entfernt, bleiben die Kommentare dazu gespeichert, bis sie oder die Session gelöscht werden.</li>
+        <li>Alles Weitere, etwa Notizen oder Reaktionen, kannst du ändern bzw. zurücknehmen oder uns um Löschung bitten.</li>
+      </ul>
+
+      <h2>9. Deine Rechte</h2>
+      <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit (Art. 15–18 und 20 DSGVO). <strong>Der Verarbeitung auf Grundlage berechtigter Interessen kannst du widersprechen (Art. 21 DSGVO).</strong> Schreib dazu an die oben genannte Adresse. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel an deinem Wohnort.</p>
+
+      <p class="field-hint">Stand: Dezember 2026</p>
+    </main>
+  </div>
+</body>
+</html>

@@ -693,10 +693,27 @@ function requireAdmin(req, res, streamId) {
   return true;
 }
 
+// Angaben zur verantwortlichen Person für die Datenschutzerklärung. Kommen aus
+// Env-Vars, damit Name und Anschrift nicht im Repository stehen.
+const PRIVACY_PLACEHOLDERS = {
+  __PRIVACY_NAME__: process.env.PRIVACY_NAME || '[Name bitte ergänzen: PRIVACY_NAME]',
+  __PRIVACY_ADDRESS__: process.env.PRIVACY_ADDRESS || '[Anschrift bitte ergänzen: PRIVACY_ADDRESS]',
+  __PRIVACY_EMAIL__: process.env.PRIVACY_EMAIL || '[E-Mail bitte ergänzen: PRIVACY_EMAIL]',
+  __PRIVACY_LOG_RETENTION__:
+    process.env.PRIVACY_LOG_RETENTION || '[bitte ergänzen: PRIVACY_LOG_RETENTION]',
+};
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 function renderTemplate(res, fileName) {
   const filePath = path.join(__dirname, 'public', fileName);
   let html = fs.readFileSync(filePath, 'utf8');
   html = html.split('__BASE_HREF__').join(BASE_HREF);
+  for (const [placeholder, value] of Object.entries(PRIVACY_PLACEHOLDERS)) {
+    html = html.split(placeholder).join(escapeHtml(value));
+  }
   res.type('html').send(html);
 }
 
@@ -1136,6 +1153,10 @@ app.get('/s/:id', (req, res) => {
 
 app.get('/overview', (req, res) => {
   renderTemplate(res, 'overview.html');
+});
+
+app.get('/datenschutz', (req, res) => {
+  renderTemplate(res, 'datenschutz.html');
 });
 
 // index: false verhindert, dass express.static "/" mit der rohen,
