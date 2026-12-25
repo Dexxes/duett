@@ -4145,3 +4145,30 @@ a.playlist-item-link .provider-icon {
     animation: none;
   }
 }
+
+/* ---------- Datenschutzerklärung und Link dorthin ---------- */
+
+.legal-text h2 {
+  margin: 24px 0 8px;
+  font-size: 1.1rem;
+}
+
+.legal-text h2:first-child {
+  margin-top: 0;
+}
+
+.legal-text a,
+.legal-link a {
+  color: inherit;
+}
+
+.legal-text {
+  overflow-wrap: break-word;
+}
+
+.legal-link {
+  margin-top: 32px;
+  text-align: center;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}

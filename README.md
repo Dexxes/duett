@@ -57,6 +57,24 @@ bestehendes Volume wird also weiterverwendet. Vor dem ersten
 `docker compose up` einen per `start.sh` gestarteten Container mit
 `stop.sh` entfernen, da beide den Namen `duett` nutzen.
 
+## Datenschutzerklärung
+
+Unter `/datenschutz` liegt die Datenschutzerklärung, verlinkt am Fuß jeder
+Seite. Die Angaben zur verantwortlichen Person kommen aus Umgebungsvariablen
+(z. B. in der `.env` neben der Compose-Datei), damit sie nicht im Repository
+stehen. Bei Nutzung von `start.sh` müssen sie in der Shell exportiert sein.
+
+```env
+PRIVACY_NAME="Vorname Nachname"
+PRIVACY_ADDRESS="Straße 1, 12345 Ort"
+PRIVACY_EMAIL=kontakt@example.org
+PRIVACY_LOG_RETENTION="7 Tage"   # Speicherdauer der Webserver-Logs
+```
+
+Ohne diese Werte zeigt die Seite sichtbare Platzhalter. Ändert sich, welche
+Daten Duett speichert oder welche Dienste es einbindet, muss
+`public/datenschutz.html` angepasst werden.
+
 ## Nutzung
 
 1. Auf der Startseite (`/`) führt ein dreischrittiger Assistent durchs Anlegen:
